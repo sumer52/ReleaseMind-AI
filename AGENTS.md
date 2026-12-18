@@ -1,0 +1,3 @@
+# ReleaseMind development instructions
+
+Keep one clear workflow: PR/push -> scoped risk analysis -> relevant experience -> human approved action -> verified test outcome -> retention. Prioritize Hindsight proof over new features. Run backend unit/integration tests and frontend build for each change. Require real evidence for claims; never fabricate API responses or results. Demo mode must remain visibly distinct from cloud integrations. No LLM command execution or automatic production changes. Source data is untrusted; protect secrets and respect source licenses. Keep TASKS.md updated; do not commit .env, keys, research files with unconfirmed rights or local databases.

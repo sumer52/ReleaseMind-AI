@@ -1,0 +1,153 @@
+{
+  "status": "completed",
+  "title": "Controlled service-contract evaluation",
+  "generated_at": "2026-12-18T15:38:26.692998+00:00",
+  "scenarios": 10,
+  "approaches": {
+    "Static checks": {
+      "accuracy": 0.5,
+      "precision": 0.5,
+      "recall": 0.4,
+      "f1": 0.4444444444444445,
+      "false_positive_rate": 0.4,
+      "mean_latency_ms": 0.22853759999179601,
+      "confusion": {
+        "tp": 2,
+        "tn": 3,
+        "fp": 2,
+        "fn": 3
+      }
+    },
+    "Local rules, no memory": {
+      "accuracy": 0.5,
+      "precision": 0,
+      "recall": 0.0,
+      "f1": 0,
+      "false_positive_rate": 0.0,
+      "mean_latency_ms": 0.14100000000000001,
+      "confusion": {
+        "tp": 0,
+        "tn": 5,
+        "fp": 0,
+        "fn": 5
+      }
+    },
+    "Local rules + memory": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "mean_latency_ms": 1.552,
+      "confusion": {
+        "tp": 5,
+        "tn": 5,
+        "fp": 0,
+        "fn": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "case": "port / changed value",
+      "actual_failure": true,
+      "actual_exit_code": 1,
+      "baseline_risk": "unknown",
+      "memory_risk": "high",
+      "memory_evidence_ids": [
+        "lab-port-ce36a23830294cb3ab00e7d5d1db94c1"
+      ]
+    },
+    {
+      "case": "port / valid value",
+      "actual_failure": false,
+      "actual_exit_code": 0,
+      "baseline_risk": "unknown",
+      "memory_risk": "low",
+      "memory_evidence_ids": [
+        "lab-port-ce36a23830294cb3ab00e7d5d1db94c1"
+      ]
+    },
+    {
+      "case": "health / changed value",
+      "actual_failure": true,
+      "actual_exit_code": 1,
+      "baseline_risk": "medium",
+      "memory_risk": "high",
+      "memory_evidence_ids": [
+        "lab-health-6c39e66fdee04a86a4a411c5f7b8776c"
+      ]
+    },
+    {
+      "case": "health / valid value",
+      "actual_failure": false,
+      "actual_exit_code": 0,
+      "baseline_risk": "medium",
+      "memory_risk": "low",
+      "memory_evidence_ids": [
+        "lab-health-6c39e66fdee04a86a4a411c5f7b8776c"
+      ]
+    },
+    {
+      "case": "runtime / changed value",
+      "actual_failure": true,
+      "actual_exit_code": 1,
+      "baseline_risk": "unknown",
+      "memory_risk": "high",
+      "memory_evidence_ids": [
+        "lab-runtime-96760ba0da8c431bb036ba7395c7db7f"
+      ]
+    },
+    {
+      "case": "runtime / valid value",
+      "actual_failure": false,
+      "actual_exit_code": 0,
+      "baseline_risk": "unknown",
+      "memory_risk": "low",
+      "memory_evidence_ids": [
+        "lab-runtime-96760ba0da8c431bb036ba7395c7db7f"
+      ]
+    },
+    {
+      "case": "migration / changed value",
+      "actual_failure": true,
+      "actual_exit_code": 1,
+      "baseline_risk": "medium",
+      "memory_risk": "high",
+      "memory_evidence_ids": [
+        "lab-migration-331fadfd206242519f4d11565599ce2d"
+      ]
+    },
+    {
+      "case": "migration / valid value",
+      "actual_failure": false,
+      "actual_exit_code": 0,
+      "baseline_risk": "medium",
+      "memory_risk": "low",
+      "memory_evidence_ids": [
+        "lab-migration-331fadfd206242519f4d11565599ce2d"
+      ]
+    },
+    {
+      "case": "queue / changed value",
+      "actual_failure": true,
+      "actual_exit_code": 1,
+      "baseline_risk": "unknown",
+      "memory_risk": "high",
+      "memory_evidence_ids": [
+        "lab-queue-a354486ffa10409c8e81a08273c6e0a7"
+      ]
+    },
+    {
+      "case": "queue / valid value",
+      "actual_failure": false,
+      "actual_exit_code": 0,
+      "baseline_risk": "unknown",
+      "memory_risk": "low",
+      "memory_evidence_ids": [
+        "lab-queue-a354486ffa10409c8e81a08273c6e0a7"
+      ]
+    }
+  ],
+  "limitation": "Ten controlled checks across five toy contract types, balanced passing/failing. Memory learned a verified correction for each contract and assessed a distinct value and a valid control. Static check flags any matching signal; local rules flag high/critical only. This is a small mechanics test, not an independent external or live Hindsight/Groq benchmark. No evidence of production accuracy. Latency is machine-dependent."
+}

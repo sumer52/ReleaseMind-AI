@@ -1,0 +1,1 @@
+{"listen_port":8080,"readiness_path":"/ready","runtime_profile":"python3.12","migration_version":4,"worker_queue":"critical-jobs"}

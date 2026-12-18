@@ -1,0 +1,28 @@
+# Delivery checklist
+
+- [x] FastAPI/SQLAlchemy backend; SQLite demo, PostgreSQL adapter/migration.
+- [x] React/Vite/Tailwind responsive dashboard and controlled lab.
+- [x] CI/CD dataset training/evaluation separation and source labeling.
+- [x] Hindsight retain/recall/reflect HTTP adapters and bank isolation; mocked HTTP contract tests only.
+- [x] Groq JSON Object API adapter and Pydantic validation; mocked HTTP contract tests only.
+- [x] GitHub HMAC verification, event queue, read-only diff and run/step retrieval; mocked GitHub tests only.
+- [x] Verified real local contract-check learning with SQLite; local offline benchmark.
+- [x] Developer feedback, correction and sync retry endpoints; correction audit history.
+- [x] Render/Vercel configs, independent GitHub test repo, start scripts, documentation.
+- [ ] Set keys and run live smoke script (operator action).
+- [ ] Validate real GitHub webhook and Hindsight recall on separate PRs.
+- [ ] Verify Supabase/Render/Vercel cloud deployment (accounts needed).
+- [ ] Run live benchmark, inspect individual evidence and compare results honestly.
+- [ ] Use Band AI Desktop as required and record actual usage.
+- [ ] Each team member publishes required article/social post/video and submits official deliverables.
+- [x] Rebranded ReleaseMind and added repository activity screen.
+- [x] Added versioned webhook and optional separately signed CI outcome receiver.
+- [ ] Configure dedicated live account keys; verify Groq HTTP 200, Hindsight evidence, actual CI outcomes and persistent database.
+
+- [x] Added paired comparison, linked CI evidence and strict Markdown-fence JSON extraction.
+- [x] Dark teal branding and accessible motion.
+- [ ] Test final browser at desktop/mobile widths and all controls.
+
+- [x] Integrated the supplied Google Stitch 12-screen design with real API responses; added repository detail and analysis report routes.
+- [x] Headless Chromium smoke-tested all 12 screens and six mobile layout widths (390 px); no JS exceptions.
+- [ ] Complete hosted deployment after repository authorization and verify live credentials.

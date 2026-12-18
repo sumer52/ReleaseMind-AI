@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: releasemind-ai-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: APP_MODE
+        value: live
+      - key: APP_ACCESS_TOKEN
+        generateValue: true
+      - key: ENABLE_CONTROLLED_DEMO
+        value: 'false'
+      - key: DATABASE_URL
+        sync: false
+      - key: HINDSIGHT_BASE_URL
+        value: https://api.hindsight.ai
+      - key: HINDSIGHT_API_KEY
+        sync: false
+      - key: HINDSIGHT_BANK_ID
+        value: releasemind
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: llama-3.3-70b-versatile
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_WEBHOOK_SECRET
+        sync: false
+      - key: GITHUB_ALLOWED_REPOS
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
