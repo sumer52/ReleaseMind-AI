@@ -5,36 +5,38 @@ description: "Engineering command center design system for ShipGuard AI — Self
 
 ## Overview
 
-ShipGuard AI is a self-learning deployment intelligence platform and engineering command center. The visual language is built for DevOps engineers, SREs, and release managers who need instant clarity under pressure: deep obsidian surfaces, crisp 1px borders, tabular monospace telemetry, and restrained semantic color coding.
+ShipGuard AI is a self-learning deployment intelligence platform and engineering command center. The visual language is built for DevOps engineers, SREs, and release managers who need instant clarity under pressure: deep navy surfaces, crisp 1px borders, tabular monospace telemetry, and restrained semantic color coding.
 
 The aesthetic rejects generic AI SaaS tropes—no purple-to-pink gradients, no glowing orbs, no glassmorphism, and no decorative robot illustrations. Every visual signal serves operational truth: risk severity, CI/CD outcome, memory verification, and measured benchmark performance.
 
 ## Colors
 
-The palette anchors on a deep obsidian canvas (`#0B0E12`) with two stepped dark surfaces (`#141A21` for primary panels and `#1B242D` for secondary/nested containers) separated by crisp `#26313B` borders. A restrained teal accent (`#2DD4BF`) highlights primary actions, active navigation, and verified Hindsight memory connections.
+The palette anchors on a deep navy canvas (`#0B1421`) with two stepped dark surfaces (`#14283D` for primary panels and `#192F45` for secondary/nested containers) separated by crisp `#2C4561` borders. Azure emphasizes primary actions and active navigation; mint is reserved for successful and verified outcomes. The shared shield, release arrow, and check mark appears throughout the interface.
 
-- **Background (`#0B0E12`) & Surface (`#141A21`):** Deep neutral obsidian tones prevent halation and keep long-duration engineering sessions comfortable.
-- **Primary (`#2DD4BF`):** Reserved for primary CTAs, active pipeline nodes, and focus states. Paired with `#00201C` (`on-primary`) for WCAG AA/AAA contrast.
-- **Semantic Status:** Emerald (`#34D399`) for verified/passed, Amber (`#F5A524`) for medium risk/warning/degraded, and Coral Red (`#F87171`) for critical risk/failed runs.
+- **Background (`#0B1421`) & Surface (`#14283D`):** Deep navy tones prevent halation and keep long-duration engineering sessions comfortable.
+- **Primary (`#1769B4`):** Deep azure is reserved for primary CTAs with light text; brighter azure is used for focus and active pipeline nodes.
+- **Semantic Status:** Emerald (`#42D7B5`) for verified/passed, Amber (`#F5A524`) for medium risk/warning/degraded, and Coral Red (`#F87171`) for critical risk/failed runs.
 
 ```yaml
 colors:
-  background: "#0B0E12"
-  on-background: "#F1F5F9"
-  surface: "#141A21"
-  on-surface: "#F1F5F9"
-  surface-secondary: "#1B242D"
-  on-surface-secondary: "#94A3B8"
-  surface-hover: "#222D38"
-  border: "#26313B"
-  primary: "#2DD4BF"
-  on-primary: "#00201C"
-  primary-container: "#003731"
-  on-primary-container: "#B5FFF1"
-  success: "#34D399"
+  background: "#0B1421"
+  on-background: "#EFF6FD"
+  surface: "#14283D"
+  on-surface: "#EFF6FD"
+  surface-secondary: "#192F45"
+  on-surface-secondary: "#A6BDD1"
+  surface-hover: "#203A54"
+  border: "#2C4561"
+  primary: "#1769B4"
+  accent: "#2583D8"
+  focus: "#75B9FF"
+  on-primary: "#FFFFFF"
+  primary-container: "#173C61"
+  on-primary-container: "#B9DFFF"
+  success: "#42D7B5"
   on-success: "#002114"
-  success-container: "#083324"
-  on-success-container: "#A7F3D0"
+  success-container: "#14382F"
+  on-success-container: "#A6F3DE"
   warning: "#F5A524"
   on-warning: "#2D1600"
   warning-container: "#3A2204"
@@ -44,36 +46,36 @@ colors:
   critical-container: "#3D1214"
   on-critical-container: "#FECACA"
   muted: "#64748B"
-  text-primary: "#F1F5F9"
-  text-secondary: "#94A3B8"
+  text-primary: "#EFF6FD"
+  text-secondary: "#A6BDD1"
 ```
 
 ## Typography
 
-**Inter** handles all interface prose, navigation, and headings with tight tracking on display metrics. **JetBrains Mono** renders commit hashes, branch names, code diffs, latency numbers, confusion matrix counts, and technical identifiers with `tabular-nums` alignment.
+**Space Grotesk Variable** handles the brand and headings; **Inter** with system fallbacks handles body text and navigation. **JetBrains Mono** renders commit hashes, branch names, code diffs, latency numbers, confusion matrix counts, and technical identifiers with `tabular-nums` alignment.
 
 ```yaml
 typography:
   display-lg:
-    fontFamily: "Inter"
+    fontFamily: "Space Grotesk Variable"
     fontSize: 36px
     fontWeight: 700
     lineHeight: 44px
     letterSpacing: -0.75px
   display-lg-mobile:
-    fontFamily: "Inter"
+    fontFamily: "Space Grotesk Variable"
     fontSize: 28px
     fontWeight: 700
     lineHeight: 34px
     letterSpacing: -0.5px
   headline-lg:
-    fontFamily: "Inter"
+    fontFamily: "Space Grotesk Variable"
     fontSize: 24px
     fontWeight: 600
     lineHeight: 32px
     letterSpacing: -0.35px
   headline-md:
-    fontFamily: "Inter"
+    fontFamily: "Space Grotesk Variable"
     fontSize: 18px
     fontWeight: 600
     lineHeight: 26px
@@ -145,7 +147,7 @@ spacing:
 
 ## Elevation & Depth
 
-Hierarchy is established through stepped obsidian tonal surfaces (`#0B0E12` → `#141A21` → `#1B242D`) and crisp `1px` `#26313B` structural borders rather than heavy drop shadows or frosted blurs. Interactive cards use subtle border brightening on hover and clean focus rings (`#2DD4BF`) for keyboard accessibility.
+Hierarchy is established through stepped navy tonal surfaces (`#0B1421` → `#14283D` → `#192F45`) and crisp `1px` `#2C4561` structural borders rather than heavy drop shadows or frosted blurs. Interactive cards use subtle border brightening on hover and clean focus rings (`#75B9FF`) for keyboard accessibility.
 
 ## Shapes
 

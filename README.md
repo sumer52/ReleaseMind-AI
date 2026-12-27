@@ -6,7 +6,7 @@ ShipGuard AI is an advisory-first, self-learning DevOps assistant built for **Ha
 
 **[Live application](https://shipguard-ai-sumer.vercel.app/)** · [Legacy URL](https://releasemind-ai.vercel.app/) · **[Backend health](https://releasemind-ai-api.onrender.com/health)** · **[Architecture](ARCHITECTURE.md)** · **[Test evidence](#verified-deployment-and-test-results)**
 
-Previously known as ReleaseMind AI. Existing deployment URLs and data namespaces remain compatible.
+Previously known as ReleaseMind AI. The interface uses a navy, azure and mint shield-and-release mark, matching the new ShipGuard identity. Existing deployment URLs and data namespaces remain compatible.
 
 ## The problem
 
