@@ -28,7 +28,7 @@ def make_app(settings=None,db=None,engine=None,github=None):
         with db.session() as s:
             s.execute(update(Event).where(Event.state=='processing').values(state='failed',error='Interrupted by restart; retry explicitly.'));s.commit()
         yield
-    app=FastAPI(title='ReleaseMind AI',version='1.0.0',description='Advisory deployment risk analysis and verified experience retention',lifespan=lifespan,docs_url='/docs' if settings.mode=='demo' else None,redoc_url=None,openapi_url='/openapi.json' if settings.mode=='demo' else None)
+    app=FastAPI(title='ShipGuard AI',version='1.0.0',description='Advisory deployment risk analysis and verified experience retention',lifespan=lifespan,docs_url='/docs' if settings.mode=='demo' else None,redoc_url=None,openapi_url='/openapi.json' if settings.mode=='demo' else None)
     if settings.cors:app.add_middleware(CORSMiddleware,allow_origins=list(settings.cors),allow_methods=['GET','POST'],allow_headers=['Authorization','Content-Type'])
     @app.exception_handler(IntegrationError)
     async def provider_error(req,exc):return JSONResponse(status_code=502,content={'detail':str(exc)})

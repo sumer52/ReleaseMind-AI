@@ -228,3 +228,17 @@ def test_demo_status_and_degraded_reasoning(client):
     assert not s['providers']['hindsight']['active']
     r=client.post('/api/analyze',json={'title':'Inspect a deployment change'}).json()
     assert r['result']['degraded'] is True
+
+
+def test_shipguard_cors_alias(monkeypatch):
+    monkeypatch.setenv('CORS_ORIGINS', 'https://releasemind-ai.vercel.app')
+    cfg = Settings(mode='demo', database_url='sqlite:///:memory:', access_token='')
+    with TestClient(make_app(cfg)) as c:
+        for origin in ('https://releasemind-ai.vercel.app', 'https://shipguard-ai-sumer.vercel.app'):
+            result = c.options('/api/status', headers={'Origin': origin, 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization,content-type'})
+            assert result.status_code == 200
+            assert result.headers['access-control-allow-origin'] == origin
+        result = c.options('/api/status', headers={'Origin': 'https://example.org', 'Access-Control-Request-Method': 'GET'})
+        assert result.status_code == 400
+    monkeypatch.setenv('CORS_ORIGINS', 'http://localhost:5173')
+    assert Settings().cors == ('http://localhost:5173',)

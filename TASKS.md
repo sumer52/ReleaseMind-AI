@@ -15,7 +15,7 @@
 - [ ] Run live benchmark, inspect individual evidence and compare results honestly.
 - [ ] Use Band AI Desktop as required and record actual usage.
 - [ ] Each team member publishes required article/social post/video and submits official deliverables.
-- [x] Rebranded ReleaseMind and added repository activity screen.
+- [x] Rebranded ShipGuard and added repository activity screen.
 - [x] Added versioned webhook and optional separately signed CI outcome receiver.
 - [ ] Configure dedicated live account keys; verify Groq HTTP 200, Hindsight evidence, actual CI outcomes and persistent database.
 
@@ -26,3 +26,5 @@
 - [x] Integrated the supplied Google Stitch 12-screen design with real API responses; added repository detail and analysis report routes.
 - [x] Headless Chromium smoke-tested all 12 screens and six mobile layout widths (390 px); no JS exceptions.
 - [ ] Complete hosted deployment after repository authorization and verify live credentials.
+
+- [x] Rebrand product UI, API metadata, documentation, and mark to ShipGuard AI; retain legacy data namespaces and hosted endpoints for continuity.

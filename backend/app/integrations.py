@@ -27,7 +27,7 @@ class Hindsight:
         try:safe_request(self.client,'GET',path+'/config')
         except IntegrationError as e:
             if 'HTTP 404' not in str(e):raise
-            safe_request(self.client,'PUT',path,json={'name':f'ReleaseMind {repo} {env}'})
+            safe_request(self.client,'PUT',path,json={'name':f'ShipGuard {repo} {env}'})
     def retain(self,repo,env,id,content):
         self.ensure(repo,env)
         data=safe_request(self.client,'POST',self.path(repo,env)+'/memories',json={'items':[{'content':json.dumps(sanitize(content),ensure_ascii=False),'document_id':id}],'async':False})
@@ -70,7 +70,7 @@ class Groq:
         'For preflight do not assume the deployment failed or infer observed outcomes. For diagnosis state hypotheses unless evidence proves a cause. '
         'Never include destructive commands or secrets; suggest safe checks and human-approved changes. Only cite evidence IDs supplied. '
         'Return one JSON object exactly matching keys: level (low|medium|high|critical|unknown), category, summary, affected_files (array), checks (array), recommendation, evidence_ids (array), evidence_quality (none|limited|historical|verified), limitation. '
-        'Use unknown when insufficient evidence. Do not invent confidence percentages. Source-reported labels are not verified by ReleaseMind. ')
+        'Use unknown when insufficient evidence. Do not invent confidence percentages. Source-reported labels are not verified by ShipGuard. ')
         payload={'context':sanitize(context),'memory_evidence':sanitize(memories),'static_checks':static}
         data=safe_request(self.client,'POST','/chat/completions',json={'model':self.settings.groq_model,'messages':[{'role':'system','content':system},{'role':'user','content':json.dumps(payload,ensure_ascii=False)}],'temperature':0,'response_format':{'type':'json_object'},'max_completion_tokens':1800})
         try:

@@ -9,12 +9,20 @@ load_dotenv(ROOT/'.env')
 def read(name,default=''):
     return os.getenv(name,default).strip()
 
+def cors_origins():
+    origins = tuple(x.strip() for x in read('CORS_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173').split(',') if x.strip())
+    # ShipGuard's verified Vercel alias shares the existing production project.
+    # Keep the original explicit origin working; do not broaden unrelated allowlists.
+    if 'https://releasemind-ai.vercel.app' in origins:
+        origins = tuple(dict.fromkeys((*origins, 'https://shipguard-ai-sumer.vercel.app')))
+    return origins
+
 @dataclass(frozen=True)
 class Settings:
     mode: str = field(default_factory=lambda:read('APP_MODE','demo').lower())
     access_token: str = field(default_factory=lambda:read('APP_ACCESS_TOKEN'))
     database_url: str = field(default_factory=lambda:read('DATABASE_URL',f'sqlite:///{ROOT / "releasemind.db"}'))
-    cors: tuple[str,...] = field(default_factory=lambda:tuple(x.strip() for x in read('CORS_ORIGINS','http://localhost:5173,http://127.0.0.1:5173').split(',') if x.strip()))
+    cors: tuple[str,...] = field(default_factory=cors_origins)
     hindsight_url: str = field(default_factory=lambda:read('HINDSIGHT_BASE_URL','https://api.hindsight.ai').rstrip('/'))
     hindsight_key: str = field(default_factory=lambda:read('HINDSIGHT_API_KEY'))
     bank_prefix: str = field(default_factory=lambda:read('HINDSIGHT_BANK_ID','releasemind'))

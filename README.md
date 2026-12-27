@@ -1,20 +1,22 @@
-# ReleaseMind AI
+# ShipGuard AI
 
-> **Learn from deployment failures. Prevent repeated mistakes.**
+> **Ship smarter. Release safer.**
 
-ReleaseMind AI is an advisory-first, self-learning DevOps assistant built for **HackWithHyderabad 4.0**. It analyses code changes before deployment, retrieves relevant operational experience from Hindsight, recommends safe checks and fixes through Groq, and records actual GitHub CI outcomes so developers can learn from verified resolutions.
+ShipGuard AI is an advisory-first, self-learning DevOps assistant built for **HackWithHyderabad 4.0**. It analyses code changes before deployment, retrieves relevant operational experience from Hindsight, recommends safe checks and fixes through Groq, and records actual GitHub CI outcomes so developers can learn from verified resolutions.
 
-**[Live application](https://releasemind-ai.vercel.app/)** · **[Backend health](https://releasemind-ai-api.onrender.com/health)** · **[Architecture](ARCHITECTURE.md)** · **[Test evidence](#verified-deployment-and-test-results)**
+**[Live application](https://shipguard-ai-sumer.vercel.app/)** · [Legacy URL](https://releasemind-ai.vercel.app/) · **[Backend health](https://releasemind-ai-api.onrender.com/health)** · **[Architecture](ARCHITECTURE.md)** · **[Test evidence](#verified-deployment-and-test-results)**
+
+Previously known as ReleaseMind AI. Existing deployment URLs and data namespaces remain compatible.
 
 ## The problem
 
-Ordinary CI tells developers that a check failed. A generic chatbot can suggest a fix, but it does not automatically remember a repository's earlier verified deployment failures or associate them with actual workflow outcomes. ReleaseMind brings these together in one workflow: **analyse → recall → recommend → verify → learn**.
+Ordinary CI tells developers that a check failed. A generic chatbot can suggest a fix, but it does not automatically remember a repository's earlier verified deployment failures or associate them with actual workflow outcomes. ShipGuard brings these together in one workflow: **analyse → recall → recommend → verify → learn**.
 
 The product helps a developer make an informed deployment decision; it does not automatically modify code, merge pull requests, or block production deployments.
 
 ## Main features
 
-| Feature | What ReleaseMind does |
+| Feature | What ShipGuard does |
 | --- | --- |
 | AI risk analysis | Reviews sanitised code changes and logs, identifies potential risks, and returns structured evidence-aware recommendations. |
 | Long-term DevOps memory | Uses repository- and environment-scoped Hindsight Cloud banks to retain and recall operational experience. |
@@ -71,7 +73,7 @@ One auxiliary branch-creation push exceeded the provider request-size limit (HTT
 
 ## Hackathon demo walkthrough
 
-1. Open the [live application](https://releasemind-ai.vercel.app/) and unlock the workspace using the operator token supplied privately by the project owner.
+1. Open the [live application](https://shipguard-ai-sumer.vercel.app/) and unlock the workspace using the operator token supplied privately by the project owner.
 2. Open **Learning Lab**, select **Listener contract conflict** and run the baseline.
 3. Select **Learn resolution**; review the failing/passing checks and Hindsight sync status.
 4. Select **Compare results**; inspect the actual without-memory and with-Hindsight reports, and expand retrieved evidence.
@@ -159,7 +161,7 @@ OUTCOME_WEBHOOK_SECRET=
 
 - Generate independent random operator and webhook secrets with `python -c "import secrets; print(secrets.token_urlsafe(40))"`. The operator token is for dashboard login, not an AI-provider or GitHub credential.
 - The deployed model is **`openai/gpt-oss-120b`**. Explicitly set it in your environment; the original example's Llama model is no longer available on Groq's free/developer plans.
-- Use the Hindsight base URL from your Cloud Connect page. The bank ID is a prefix: ReleaseMind creates isolated banks from the repository and environment.
+- Use the Hindsight base URL from your Cloud Connect page. The bank ID is a prefix: ShipGuard creates isolated banks from the repository and environment.
 - GitHub automation is optional. Leave all three GitHub settings empty when using only the controlled lab. If configuring GitHub, use an exact repository allowlist and a fine-grained token with read-only Contents, Pull requests, Actions and required Metadata.
 - For durable records use a dedicated PostgreSQL/Supabase connection string with SSL. Do not reuse a database with unrelated sensitive data. The local SQLite file is not a durable database on free Render.
 - Keep the controlled lab enabled only for the hackathon or isolated demonstration instance. Restart the backend after environment changes. Live mode rejects missing required credentials.
@@ -231,7 +233,7 @@ render.yaml     Backend deployment configuration
 
 ## Limitations and safety
 
-ReleaseMind is a single-operator, advisory MVP, not a production-grade multi-tenant SaaS.
+ShipGuard is a single-operator, advisory MVP, not a production-grade multi-tenant SaaS.
 
 - The free Render filesystem is ephemeral; local analyses and workflow records may reset. Persistent PostgreSQL and durable external job processing are recommended for production.
 - Risk recommendations are advisory, and redaction is heuristic. Use only authorised, sanitised repository changes. External providers can receive sanitised context.
@@ -242,6 +244,6 @@ ReleaseMind is a single-operator, advisory MVP, not a production-grade multi-ten
 
 ## Project provenance
 
-ReleaseMind AI extends the independently implemented DeployGuard/ReleaseMind MVP. The project includes a narrow permitted adaptation of IncidentMind's JSON-handling approach and a paired assessment experience inspired by its incident-intake and memory comparison flow. The original project is credited in [Contributions and provenance](docs/CONTRIBUTIONS.md); see that document for the owner's reported reuse permission, original contributions and attribution notes. Tools and AI assisted development. Verify competition reuse and submission rules independently.
+ShipGuard AI extends the independently implemented DeployGuard/ReleaseMind MVP. The project includes a narrow permitted adaptation of IncidentMind's JSON-handling approach and a paired assessment experience inspired by its incident-intake and memory comparison flow. The original project is credited in [Contributions and provenance](docs/CONTRIBUTIONS.md); see that document for the owner's reported reuse permission, original contributions and attribution notes. Tools and AI assisted development. Verify competition reuse and submission rules independently.
 
 The [earlier readiness audit](docs/FINAL_AUDIT.md) documents the pre-deployment state; the dated verified results above supersede its earlier pending cloud-integration status.

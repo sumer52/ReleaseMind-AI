@@ -1,4 +1,4 @@
-name: ReleaseMind checks
+name: ShipGuard checks
 on:
   push:
   pull_request:

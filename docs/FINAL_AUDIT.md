@@ -22,7 +22,7 @@
 - Dataset labels are upstream claims, not independently validated deployment outcomes. Evaluation files are held out of import; the private research reference must not be redistributed publicly without permission.
 - No hackathon submission, ranking or prize is guaranteed. Actual judged readiness depends on demonstrating the required integrations and complying with the event rules.
 
-## ReleaseMind update
+## ShipGuard update
 - Repository activity screen/API: new, allowlist-based, no fabricated connection status.
 - Versioned GitHub webhook plus optional separately signed CI-only receiver: implemented; GitHub-style signed events and deduplication tested locally with mocked provider calls.
 - Do not confuse completed workflow status with a verified fix; a human must confirm root cause and action before retaining a fix.

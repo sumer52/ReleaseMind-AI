@@ -1,4 +1,4 @@
--- Initial schema for a dedicated ReleaseMind database. Run once if using manual migrations.
+-- Initial schema for a dedicated ShipGuard database. Run once if using manual migrations.
 -- The application also creates missing tables at startup.
 BEGIN;
 CREATE TABLE IF NOT EXISTS analyses (

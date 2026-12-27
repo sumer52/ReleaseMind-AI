@@ -1,11 +1,11 @@
 ---
-name: "ReleaseMind AI"
-description: "Engineering command center design system for ReleaseMind AI — Self-Learning Deployment Intelligence."
+name: "ShipGuard AI"
+description: "Engineering command center design system for ShipGuard AI — Self-Learning Deployment Intelligence."
 ---
 
 ## Overview
 
-ReleaseMind AI is a self-learning deployment intelligence platform and engineering command center. The visual language is built for DevOps engineers, SREs, and release managers who need instant clarity under pressure: deep obsidian surfaces, crisp 1px borders, tabular monospace telemetry, and restrained semantic color coding.
+ShipGuard AI is a self-learning deployment intelligence platform and engineering command center. The visual language is built for DevOps engineers, SREs, and release managers who need instant clarity under pressure: deep obsidian surfaces, crisp 1px borders, tabular monospace telemetry, and restrained semantic color coding.
 
 The aesthetic rejects generic AI SaaS tropes—no purple-to-pink gradients, no glowing orbs, no glassmorphism, and no decorative robot illustrations. Every visual signal serves operational truth: risk severity, CI/CD outcome, memory verification, and measured benchmark performance.
 

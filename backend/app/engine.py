@@ -24,7 +24,7 @@ def static_checks(context):
     return out
 
 def terms(s):
-    return set(re.findall(r'[a-z0-9_/-]{3,}',s.lower()))-{'the','and','from','with','this','that','staging','releasemind','repository','environment','configuration','change','changed','check','verify','demo','source','reported','verified','outcome'}
+    return set(re.findall(r'[a-z0-9_/-]{3,}',s.lower()))-{'the','and','from','with','this','that','staging','releasemind','shipguard','repository','environment','configuration','change','changed','check','verify','demo','source','reported','verified','outcome'}
 
 class Engine:
     def __init__(self,db,settings,hindsight=None,groq=None):

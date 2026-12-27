@@ -1,4 +1,4 @@
-# ReleaseMind AI — Stitch integration verification (18 December 2026)
+# ReleaseMind AI (now ShipGuard AI) — Stitch integration verification (18 December 2026)
 
 ## Verified locally
 
