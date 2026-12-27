@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>ShipGuard AI</title>
+  <path d="M32 3C23 10 14 13 5 14v15c0 14 9 25 27 33 18-8 27-19 27-33V14C50 13 41 10 32 3Z" fill="#14283D" stroke="#70B6F0" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M9 40 48 17 35 42l-5-11-13 7 9 1-10 10z" fill="#2583D8" stroke="#8CCBFF" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="m34 47 4.5 4.5 11-12" fill="none" stroke="#42D7B5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
