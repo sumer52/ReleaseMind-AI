@@ -34,3 +34,9 @@
 - [ ] Merge reviewed logo/theme PR and verify existing production deployment.
 
 - [x] Retested the current rename baseline: 32 local backend regression tests (including CORS compatibility) and offline benchmark completed.
+
+- [x] Implemented read-only Release Advisor with typed, authorized evidence responses, scoped follow-up context and mobile conversation interface.
+- [x] Added shared engineering workspace visual refinements, session lock, route loading and connection error states.
+- [x] Added advisor regression coverage and CI browser, axe and Lighthouse audit scripts.
+- [ ] Verify CI execution, review audit artifacts, confirm live authenticated integrations and deploy only after passing checks.
+

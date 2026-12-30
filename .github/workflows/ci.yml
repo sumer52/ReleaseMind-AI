@@ -29,3 +29,58 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r ../backend/requirements.txt playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: npm install --no-save --package-lock=false axe-core@4.10.3 lighthouse@12.4.0
+      - name: Start isolated demo server
+        working-directory: .
+        env:
+          APP_MODE: demo
+          DATABASE_URL: sqlite:////tmp/shipguard-ci-browser.db
+          ENABLE_CONTROLLED_DEMO: 'true'
+        run: |
+          python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 > /tmp/shipguard-ci.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8000/health && exit 0; sleep 1; done
+          cat /tmp/shipguard-ci.log; exit 1
+      - name: Playwright responsive and axe-core checks
+        working-directory: .
+        run: python scripts/browser_audit.py
+      - name: Lighthouse production build
+        if: always()
+        run: |
+          npx --no-install lighthouse http://127.0.0.1:8000/ --chrome-flags="--headless --no-sandbox" --output=json --output-path=../lighthouse-mobile.json --quiet
+          npx --no-install lighthouse http://127.0.0.1:8000/ --preset=desktop --chrome-flags="--headless --no-sandbox" --output=json --output-path=../lighthouse-desktop.json --quiet
+      - name: Report measured audit results
+        if: always()
+        working-directory: .
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for device in ("mobile", "desktop"):
+              path = Path(f"lighthouse-{device}.json")
+              if path.exists():
+                  report = json.loads(path.read_text())
+                  scores = {k: round(v["score"] * 100) if v.get("score") is not None else None for k, v in report.get("categories", {}).items()}
+                  print(f"Lighthouse {device}: {json.dumps(scores, sort_keys=True)}")
+              else:
+                  print(f"Lighthouse {device}: report unavailable")
+          path = Path("browser-audit.json")
+          if path.exists():
+              report = json.loads(path.read_text())
+              print("Browser audit:", len(report["layout"]), "layout checks,", len(report["accessibility"]), "axe scans,", len(report["javascript_errors"]), "JS exceptions")
+              for scan in report["accessibility"]:
+                  print("axe:", scan["route"], scan["width"], json.dumps(scan["violations"]))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-audit
+          path: |
+            browser-audit.json
+            lighthouse-mobile.json
+            lighthouse-desktop.json
+
