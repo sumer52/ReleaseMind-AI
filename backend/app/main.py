@@ -16,6 +16,7 @@ from .integrations import GitHub,IntegrationError
 from .security import verify_signature,sanitize
 from .demo import execute_demo,CASES
 from .webhooks import event_details,process_event
+from .advisor import AdvisorRequest,AdvisorResponse,advise
 
 MAX_BODY=600_000
 
@@ -112,6 +113,10 @@ def make_app(settings=None,db=None,engine=None,github=None):
         except ValueError as e:raise HTTPException(422,str(e))
     @app.post('/api/reflect',dependencies=auth)
     def reflect(req:ReflectRequest):repo_allowed(req.repository);return engine.reflect(req.repository,req.environment,req.question)
+    @app.post('/api/advisor',dependencies=auth,response_model=AdvisorResponse)
+    def advisor(req:AdvisorRequest):
+        repo_allowed(req.repository)
+        return advise(db,req)
     @app.post('/api/dataset/import',dependencies=auth)
     def do_import(req:ImportRequest):
         repo_allowed(req.repository)
@@ -180,3 +185,4 @@ def make_app(settings=None,db=None,engine=None,github=None):
     return app
 
 app=make_app()
+

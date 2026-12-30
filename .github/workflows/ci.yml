@@ -29,3 +29,36 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r ../backend/requirements.txt playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: npm install --no-save --package-lock=false axe-core@4.10.3 lighthouse@12.4.0
+      - name: Start isolated demo server
+        working-directory: .
+        env:
+          APP_MODE: demo
+          DATABASE_URL: sqlite:////tmp/shipguard-ci-browser.db
+          ENABLE_CONTROLLED_DEMO: 'true'
+        run: |
+          python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 > /tmp/shipguard-ci.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8000/health && exit 0; sleep 1; done
+          cat /tmp/shipguard-ci.log; exit 1
+      - name: Playwright responsive and axe-core checks
+        working-directory: .
+        run: python scripts/browser_audit.py
+      - name: Lighthouse production build
+        if: always()
+        run: |
+          npx --no-install lighthouse http://127.0.0.1:8000/ --chrome-flags="--headless --no-sandbox" --output=json --output-path=../lighthouse-mobile.json --quiet
+          npx --no-install lighthouse http://127.0.0.1:8000/ --preset=desktop --chrome-flags="--headless --no-sandbox" --output=json --output-path=../lighthouse-desktop.json --quiet
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-audit
+          path: |
+            browser-audit.json
+            lighthouse-mobile.json
+            lighthouse-desktop.json
+
