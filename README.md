@@ -1,12 +1,21 @@
 # ShipGuard AI
 
+## Portfolio overview and current scope
+
+[Project case study](https://sumer-ai-engineering-lab.vercel.app/projects/shipguard/) · [Developer portfolio](https://sumer-ai-engineering-lab.vercel.app/)
+
+**Documented stack:** Python, FastAPI, React, Vite, Hindsight, Groq, GitHub webhooks and CI.
+
+**Status:** Advisory release intelligence; operator access required, no autonomous release or automatic code changes. This documentation refresh does not constitute a new deployment or fresh end-to-end validation.
+
+
 > **Ship smarter. Release safer.**
 
 ShipGuard AI is an advisory-first, self-learning DevOps assistant built for **HackWithHyderabad 4.0**. It analyses code changes before deployment, retrieves relevant operational experience from Hindsight, recommends safe checks and fixes through Groq, and records actual GitHub CI outcomes so developers can learn from verified resolutions.
 
-**[Live application](https://shipguard-ai-sumer.vercel.app/)** · [Legacy URL](https://releasemind-ai.vercel.app/) · **[Backend health](https://releasemind-ai-api.onrender.com/health)** · **[Architecture](ARCHITECTURE.md)** · **[Test evidence](#verified-deployment-and-test-results)**
+**[Live application](https://shipguard-ai-sumer.vercel.app/)** · **[Backend health](https://releasemind-ai-api.onrender.com/health)** · **[Architecture](ARCHITECTURE.md)** · **[Test evidence](#verified-deployment-and-test-results)**
 
-Previously known as ReleaseMind AI. The interface uses a navy, azure and mint shield-and-release mark, matching the new ShipGuard identity. Existing deployment URLs and data namespaces remain compatible.
+The interface uses a navy, azure and mint shield-and-release mark. Existing infrastructure endpoints and data namespaces remain compatible.
 
 ## The problem
 
@@ -64,7 +73,7 @@ Signed GitHub workflow and deployment outcomes
 | Distinct candidate | Memory-enabled analysis identified the conflict between proposed port 9090 and required port 8080 |
 | Signed GitHub webhook | Ping returned HTTP 202 with `{"accepted":true,"ping":true}` |
 | Actual GitHub push | Documentation-only commit on `releasemind/webhook-smoke-20261219` produced a completed analysis |
-| Actual GitHub Actions outcome | ReleaseMind checks completed successfully and workflow events were recorded as Done in the dashboard |
+| Actual GitHub Actions outcome | Repository CI checks completed successfully and workflow events were recorded as Done in the dashboard |
 | Automated regression checks | Backend tests and production frontend build passed |
 
 The isolated webhook test used [commit `e901d438`](https://github.com/sumer52/ReleaseMind-AI/commit/e901d4380b6e2065a3f0011128e66286122a7a86) and [GitHub Actions run](https://github.com/sumer52/ReleaseMind-AI/actions/runs/50410261008). No test change was merged into the main branch.
