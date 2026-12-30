@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('SMOKE_URL', 'http://127.0.0.1:8000')
 ROOT = Path(__file__).resolve().parents[1]
-WIDTHS = [320, 375, 390, 430, 768, 1024, 1440, 1920]
+WIDTHS = [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920]
 AXE = ROOT / 'frontend/node_modules/axe-core/axe.min.js'
 
 def main():
@@ -34,6 +34,19 @@ def main():
                 actual = page.evaluate('document.documentElement.scrollWidth')
                 assert actual <= width+1, f'{route} overflow: {actual} > {width}'
                 outcomes.append({'route':route,'width':width,'overflow':False})
+        page.set_viewport_size({'width':1440,'height':900})
+        page.goto(BASE+'/#landing')
+        page.get_by_role('button',name='Dependency',exact=True).click()
+        assert page.get_by_text('Dependency version changed',exact=True).is_visible()
+        assert page.get_by_text('Illustrative demo',exact=True).is_visible()
+        page.locator('.sg-flow-node').filter(has_text='Memory recall').click()
+        assert page.get_by_text('Compare relevant recorded incidents',exact=False).is_visible()
+        page.get_by_role('button',name='Features',exact=True).click()
+        assert page.get_by_role('heading',name='Engineered around evidence.').is_visible()
+        page.goto(BASE+'/#overview')
+        page.get_by_role('button',name='Collapse sidebar').click()
+        assert page.get_by_role('button',name='Expand sidebar').is_visible()
+        page.get_by_role('button',name='Expand sidebar').click()
         page.set_viewport_size({'width':390,'height':844})
         page.goto(BASE+'/#advisor')
         box=page.get_by_role('textbox',name='Your question')
@@ -44,6 +57,10 @@ def main():
         box.fill('Show recent risks')
         page.get_by_role('button',name='Send question').click()
         page.locator('.advisor-evidence').first.wait_for()
+        message_count = page.locator('.advisor-message').count()
+        page.get_by_role('button',name='Regenerate response').click()
+        page.get_by_role('button',name='Regenerate response').wait_for()
+        assert page.locator('.advisor-message').count()==message_count
         page.get_by_role('button',name='New conversation').click()
         assert page.locator('.advisor-message').count()==0
         page.get_by_role('button',name='Open navigation').click()
