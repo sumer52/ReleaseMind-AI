@@ -1,12 +1,20 @@
 # ShipGuard AI
 
-## Portfolio overview and current scope
+An advisory AI release-intelligence prototype that helps developers assess change risk, recall relevant deployment experience and verify remediation outcomes.
 
 [Project case study](https://sumer-ai-engineering-lab.vercel.app/projects/shipguard/) · [Developer portfolio](https://sumer-ai-engineering-lab.vercel.app/)
 
-**Documented stack:** Python, FastAPI, React, Vite, Hindsight, Groq, GitHub webhooks and CI.
+## Project snapshot
 
-**Status:** Advisory release intelligence; operator access required, no autonomous release or automatic code changes. This documentation refresh does not constitute a new deployment or fresh end-to-end validation.
+| Area | Overview |
+| --- | --- |
+| **Engineering focus** | GitHub webhook and change analysis, repository/environment-scoped memory, structured AI recommendations, CI evidence and developer-approved retention. |
+| **Technology stack** | Python, FastAPI, React, Vite, Hindsight, Groq, GitHub webhooks and CI. |
+| **Current scope** | Advisory prototype with operator access; no autonomous code changes, release enforcement or production actions. |
+
+**Explore the repository:** [Architecture](ARCHITECTURE.md) · [Backend](backend/) · [Frontend](frontend/) · [Documentation](docs/) · [Delivery checklist](TASKS.md)
+
+> Documentation and source manifest review only. Existing test results and deployment links are historical evidence; no new runtime verification or production promotion is implied.
 
 
 > **Ship smarter. Release safer.**
