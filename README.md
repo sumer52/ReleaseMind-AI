@@ -19,7 +19,7 @@ An advisory AI release-intelligence prototype that helps developers assess chang
 
 > **Ship smarter. Release safer.**
 
-ShipGuard AI is an advisory-first, self-learning DevOps assistant built for **HackWithHyderabad 4.0**. It analyses code changes before deployment, retrieves relevant operational experience from Hindsight, recommends safe checks and fixes through Groq, and records actual GitHub CI outcomes so developers can learn from verified resolutions.
+ShipGuard AI is a team-built, advisory-first DevOps assistant. It analyses code changes before deployment, retrieves relevant operational experience from Hindsight, recommends safe checks and fixes through Groq, and records actual GitHub CI outcomes so developers can learn from verified resolutions.
 
 **[Live application](https://shipguard-ai-sumer.vercel.app/)** · **[Backend health](https://releasemind-ai-api.onrender.com/health)** · **[Architecture](ARCHITECTURE.md)** · **[Test evidence](#verified-deployment-and-test-results)**
 
@@ -88,7 +88,7 @@ The isolated webhook test used [commit `e901d438`](https://github.com/sumer52/Re
 
 One auxiliary branch-creation push exceeded the provider request-size limit (HTTP 413); the normal documentation push and completed CI outcome were processed successfully. The live demonstration verifies functionality on a small controlled case, **not general production prediction accuracy**.
 
-## Hackathon demo walkthrough
+## Controlled demo walkthrough
 
 1. Open the [live application](https://shipguard-ai-sumer.vercel.app/) and unlock the workspace using the operator token supplied privately by the project owner.
 2. Open **Learning Lab**, select **Listener contract conflict** and run the baseline.
@@ -181,7 +181,7 @@ OUTCOME_WEBHOOK_SECRET=
 - Use the Hindsight base URL from your Cloud Connect page. The bank ID is a prefix: ShipGuard creates isolated banks from the repository and environment.
 - GitHub automation is optional. Leave all three GitHub settings empty when using only the controlled lab. If configuring GitHub, use an exact repository allowlist and a fine-grained token with read-only Contents, Pull requests, Actions and required Metadata.
 - For durable records use a dedicated PostgreSQL/Supabase connection string with SSL. Do not reuse a database with unrelated sensitive data. The local SQLite file is not a durable database on free Render.
-- Keep the controlled lab enabled only for the hackathon or isolated demonstration instance. Restart the backend after environment changes. Live mode rejects missing required credentials.
+- Keep the controlled lab enabled only for an isolated demonstration instance. Restart the backend after environment changes. Live mode rejects missing required credentials.
 
 ### Validate with actual provider calls
 
@@ -261,6 +261,6 @@ ShipGuard is a single-operator, advisory MVP, not a production-grade multi-tenan
 
 ## Project provenance
 
-ShipGuard AI extends the independently implemented DeployGuard/ReleaseMind MVP. The project includes a narrow permitted adaptation of IncidentMind's JSON-handling approach and a paired assessment experience inspired by its incident-intake and memory comparison flow. The original project is credited in [Contributions and provenance](docs/CONTRIBUTIONS.md); see that document for the owner's reported reuse permission, original contributions and attribution notes. Tools and AI assisted development. Verify competition reuse and submission rules independently.
+ShipGuard AI builds on an independently implemented release-intelligence MVP. The project includes a narrow permitted adaptation of IncidentMind's JSON-handling approach and a paired assessment experience inspired by its incident-intake and memory comparison flow. The original project is credited in [Contributions and provenance](docs/CONTRIBUTIONS.md); see that document for the owner's reported reuse permission, original contributions and attribution notes. Tools and AI assisted development. Verify competition reuse and submission rules independently.
 
 The [earlier readiness audit](docs/FINAL_AUDIT.md) documents the pre-deployment state; the dated verified results above supersede its earlier pending cloud-integration status.
