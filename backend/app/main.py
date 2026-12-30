@@ -10,7 +10,8 @@ from sqlalchemy import select,desc,func,update
 from sqlalchemy.exc import IntegrityError
 from .config import Settings,ROOT
 from .models import Database,Analysis,Experience,Run,Event,record
-from .schemas import AnalyzeRequest,Feedback,ImportRequest,ReflectRequest,MemoryCorrection
+from .schemas import AnalyzeRequest,Feedback,ImportRequest,ReflectRequest,MemoryCorrection,AdvisorRequest,AdvisorAnswer
+from .advisor import advisor_reply
 from .engine import Engine
 from .integrations import GitHub,IntegrationError
 from .security import verify_signature,sanitize
@@ -64,6 +65,10 @@ def make_app(settings=None,db=None,engine=None,github=None):
                     return s.scalar(select(func.count()).select_from(table).where(table.repository==repo,*filters))
                 result.append({'repository':repo,'controlled_demo':repo=='demo/releasemind','analyses':count(Analysis),'runs':count(Run),'failed_runs':count(Run,Run.status=='failure'),'memories':count(Experience),'synced_memories':count(Experience,Experience.sync_status=='synced'),'webhooks':count(Event)})
             return result
+    @app.post('/api/advisor/chat',dependencies=auth,response_model=AdvisorAnswer)
+    def advisor(req:AdvisorRequest):
+        repo_allowed(req.repository)
+        return advisor_reply(db,req)
     @app.get('/api/analyses',dependencies=auth)
     def analyses(limit:int=Query(100,ge=1,le=250),repository:str|None=None):
         if repository:repo_allowed(repository)
