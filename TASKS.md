@@ -40,3 +40,12 @@
 - [x] Added advisor regression coverage and CI browser, axe and Lighthouse audit scripts.
 - [ ] Verify CI execution, review audit artifacts, confirm live authenticated integrations and deploy only after passing checks.
 
+
+## Frontend V2 preview
+- [x] Redesign public landing with responsive two-column hero, clearly labeled interactive demo, product navigation and selectable architecture flow.
+- [x] Preserve workspace routes and API contracts; add collapsible desktop navigation.
+- [x] Improve scoped Release Advisor presentation and regenerate latest answer without duplicating conversation turns.
+- [x] Use Geist and Geist Mono via Fontsource and existing Lucide icons; no new animation or visualization framework.
+- [x] Vite production build and 38 backend tests passed locally.
+- [ ] Verify CI browser matrix, axe and Lighthouse results for this branch.
+- [ ] Verify Vercel preview; production promotion requires authorization.

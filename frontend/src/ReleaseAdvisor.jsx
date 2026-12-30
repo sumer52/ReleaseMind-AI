@@ -20,14 +20,14 @@ function Evidence({item, go}){
     {item.kind==='experience'&&<button type="button" className="textbtn" onClick={()=>go('memory')}>Open memory explorer</button>}
   </details>;
 }
-function Answer({answer, go}){
+function Answer({answer, go, onRegenerate}){
   const [copied,setCopied]=useState(false),[copyError,setCopyError]=useState('');
   return <div className="advisor-answer">
     <p className="advisor-text">{answer.text}</p>
     {answer.intent==='readiness'&&answer.readiness&&<div className="advisor-readiness"><ShieldCheck size={18}/><strong>{answer.readiness==='review_required'?'Human review required':'Insufficient evidence'}</strong></div>}
     {answer.evidence.length>0&&<section className="advisor-evidence-list" aria-label="Recorded evidence">{answer.evidence.map(item=><Evidence key={item.kind+item.id} item={item} go={go}/>)}</section>}
     {answer.checks.length>0&&<div className="advisor-checks"><strong>Recorded verification checks</strong><ul>{answer.checks.map((check,i)=><li key={i}>{check}</li>)}</ul></div>}
-    <button type="button" className="textbtn copy-answer" onClick={async()=>{try{await navigator.clipboard.writeText([answer.text,...answer.evidence.map(e=>e.title+' — '+e.id+'\n'+e.detail),...answer.checks].join('\n\n'));setCopied(true);setCopyError('')}catch{setCopyError('Clipboard unavailable. Select the response text to copy.')}}}>{copied?<Check size={14}/>:<Copy size={14}/>} {copied?'Copied':'Copy response'}</button>
+    <div className="advisor-answer-actions"><button type="button" className="textbtn copy-answer" onClick={async()=>{try{await navigator.clipboard.writeText([answer.text,...answer.evidence.map(e=>e.title+' — '+e.id+'\n'+e.detail),...answer.checks].join('\n\n'));setCopied(true);setCopyError('')}catch{setCopyError('Clipboard unavailable. Select the response text to copy.')}}}>{copied?<Check size={14}/>:<Copy size={14}/>} {copied?'Copied':'Copy response'}</button>{onRegenerate&&<button type="button" className="textbtn" onClick={onRegenerate}><RotateCcw size={14}/> Regenerate response</button>}</div>
     {copyError&&<p role="status">{copyError}</p>}
   </div>;
 }
@@ -43,7 +43,7 @@ export default function ReleaseAdvisor({api,status,go}){
   function newThread(repository=thread.repository, environment=thread.environment){
     const next=makeThread(repository,environment);setThreads(t=>[next,...t].slice(0,15));setActive(next.id);setDraft('');setFailure(null);input.current?.focus();
   }
-  async function send(question, retry=false){
+  async function send(question, retry=false, replace=false){
     const clean=question.trim();
     if(!clean||inFlight.current||!repos.includes(thread.repository))return;
     inFlight.current=true;setPending(true);setFailure(null);setDraft('');
@@ -52,8 +52,8 @@ export default function ReleaseAdvisor({api,status,go}){
     try{
       const result=await api('/api/advisor',{repository:thread.repository,environment:thread.environment,question:clean,previous_question:previous});
       if(!validAnswer(result,thread))throw new Error('The server returned an invalid advisor response.');
-      if(mounted.current)setThreads(ts=>ts.map(t=>t.id===id?{...t,messages:[...t.messages,{role:'assistant',answer:result}]}:t));
-    }catch(error){if(mounted.current)setFailure({question:clean,message:error.message})}
+      if(mounted.current)setThreads(ts=>ts.map(t=>t.id===id?{...t,messages:[...(replace?t.messages.slice(0,-1):t.messages),{role:'assistant',answer:result}]}:t));
+    }catch(error){if(mounted.current)setFailure({question:clean,message:error.message,replace})}
     finally{inFlight.current=false;if(mounted.current){setPending(false);input.current?.focus()}}
   }
   const latest=thread.messages.at(-1)?.answer;
@@ -66,11 +66,12 @@ export default function ReleaseAdvisor({api,status,go}){
       </aside>
       <section className="panel advisor-chat" aria-label="Release Advisor conversation">
         <div className="advisor-scope"><label>Repository<select value={thread.repository} disabled={pending} onChange={e=>newThread(e.target.value,thread.environment)}>{repos.map(repo=><option key={repo}>{repo}</option>)}</select></label><label>Environment<select value={thread.environment} disabled={pending} onChange={e=>newThread(thread.repository,e.target.value)}>{['staging','production','development','ci'].map(env=><option key={env}>{env}</option>)}</select></label></div>
+        <div className="advisor-scope-caption"><ShieldCheck size={15}/> Evidence scoped to the selected repository. Recommendations require human review.</div>
         <div className="advisor-transcript" role="log" aria-live="polite" aria-relevant="additions">
           {!thread.messages.length&&<div className="advisor-welcome"><Bot size={30}/><h2>Investigate your release</h2><p>Answers use available backend records. No automatic release approval or deployment actions.</p><div className="advisor-prompts">{prompts.map(p=><button type="button" className="btn secondary" key={p} disabled={!repos.length} onClick={()=>send(p)}>{p}</button>)}</div></div>}
-          {thread.messages.map((message,i)=><article className={'advisor-message '+message.role} key={i}><span className="message-label">{message.role==='user'?'You':'ShipGuard AI'}</span>{message.role==='user'?<p>{message.text}</p>:<Answer answer={message.answer} go={go}/>}</article>)}
+          {thread.messages.map((message,i)=><article className={'advisor-message '+message.role} key={i}><span className="message-label">{message.role==='user'?'You':'ShipGuard AI'}</span>{message.role==='user'?<p>{message.text}</p>:<Answer answer={message.answer} go={go} onRegenerate={i===thread.messages.length-1&&!pending&&!failure?()=>send(thread.messages[i-1]?.text||'',true,true):undefined}/>}</article>)}
           {pending&&<p className="advisor-pending" role="status">Checking scoped records…</p>}
-          {failure&&<div className="advisor-failure" role="alert"><p>{failure.message}</p><button className="btn secondary" onClick={()=>send(failure.question,true)}><RotateCcw size={15}/> Retry question</button></div>}
+          {failure&&<div className="advisor-failure" role="alert"><p>{failure.message}</p><button className="btn secondary" onClick={()=>send(failure.question,true,failure.replace)}><RotateCcw size={15}/> Retry question</button></div>}
           <div ref={bottom}/>
         </div>
         {latest?.suggestions.length>0&&!pending&&!failure&&<div className="advisor-prompts followups">{latest.suggestions.map(p=><button className="btn secondary" key={p} onClick={()=>send(p)}>{p}</button>)}</div>}
