@@ -54,3 +54,31 @@ class MemoryCorrection(Strict):
     reason:str=Field(min_length=10,max_length=1000)
     outcome:Literal['resolved','failed_attempt','no_issue']
     confirmed:Literal[True]
+
+class AdvisorFocus(Strict):
+    kind:Literal['analysis','memory','run']
+    id:str=Field(min_length=1,max_length=400)
+
+class AdvisorRequest(Strict):
+    repository:str=Field(min_length=3,max_length=250)
+    environment:Literal['development','staging','production','ci']='staging'
+    question:str=Field(min_length=1,max_length=2000)
+    focus:AdvisorFocus|None=None
+    @field_validator('repository')
+    @classmethod
+    def advisor_repo_valid(cls,v):
+        return AnalyzeRequest.repo_valid(v)
+
+class AdvisorEvidence(Strict):
+    kind:Literal['analysis','memory','run']
+    id:str
+    title:str
+    provenance:str
+
+class AdvisorAnswer(Strict):
+    intent:Literal['greeting','acknowledgment','action_boundary','concept','readiness','workflow','memory','followup','analysis','help','clarify','scope']
+    answer:str
+    evidence:list[AdvisorEvidence]=Field(default_factory=list)
+    focus:AdvisorFocus|None=None
+    action:Literal['analyze','workflows','memory','report']|None=None
+    suggestions:list[str]=Field(default_factory=list,max_length=3)

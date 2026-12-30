@@ -3,9 +3,10 @@ import {createRoot} from 'react-dom/client';
 import {Shield,LayoutDashboard,GitBranch,ScanLine,BrainCircuit,FlaskConical,Activity,Settings,ChevronRight,Menu,X,ArrowRight,TriangleAlert,CheckCircle2,Database,GitCommitHorizontal,RefreshCw,Clock,LockKeyhole,Terminal,Check,ExternalLink,Search,Layers3,CircleHelp,ChevronDown,ArrowUpRight} from 'lucide-react';
 import '@fontsource-variable/space-grotesk';
 import './styles.css';
+import AdvisorPage from './AdvisorPage.jsx';
 import brandMark from './assets/shipguard.svg';
 const BASE=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'');
-const NAV=[['overview','Overview',LayoutDashboard],['repositories','Repositories',GitBranch],['lab','Learning Lab',FlaskConical],['analyze','Risk Analyzer',ScanLine],['workflows','Deployments',GitBranch],['memory','Memory Explorer',BrainCircuit],['benchmark','Benchmarks',Activity],['settings','Settings',Settings]];
+const NAV=[['overview','Overview',LayoutDashboard],['repositories','Repositories',GitBranch],['lab','Learning Lab',FlaskConical],['analyze','Risk Analyzer',ScanLine],['advisor','Release Advisor',CircleHelp],['workflows','Deployments',GitBranch],['memory','Memory Explorer',BrainCircuit],['benchmark','Benchmarks',Activity],['settings','Settings',Settings]];
 const fmt=v=>new Intl.NumberFormat().format(v??0);const date=v=>v?new Date(v).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'—';
 const riskClass=v=>({critical:'danger',high:'danger',medium:'warn',low:'good',success:'good',failure:'danger',synced:'good',failed:'danger',local:'neutral',done:'good',queued:'warn',unknown:'neutral'}[v]||'neutral');
 function Pill({value}){return <span className={'pill '+riskClass(value)}><i/>{String(value||'unknown').replaceAll('_',' ')}</span>}
@@ -36,6 +37,7 @@ function App(){
  {page==='lab'&&<Lab api={api} run={run} busy={busy} reload={reload} status={status}/>}
  {page==='analyze'&&<Analyzer api={api} run={run} busy={busy} reload={reload} status={status} go={go}/>}
  {page==='workflows'&&<Workflows api={api} run={run} busy={busy} refresh={refresh} reload={reload} go={go}/>}
+ {page==='advisor'&&<AdvisorPage api={api} run={run} busy={busy} status={status} go={go}/>}
  {page==='memory'&&<Memory api={api} run={run} busy={busy} reload={reload} refresh={refresh} status={status}/>}
  {page==='benchmark'&&<Benchmarks api={api} refresh={refresh}/>}
  {page==='settings'&&<SettingsPage status={status} setToken={setToken} reload={reload}/>}

@@ -34,3 +34,7 @@
 - [ ] Merge reviewed logo/theme PR and verify existing production deployment.
 
 - [x] Retested the current rename baseline: 32 local backend regression tests (including CORS compatibility) and offline benchmark completed.
+
+- [x] Added an authenticated read-only Release Advisor with repository/environment-scoped evidence, explicit workflow provenance, validated follow-up references, conditional UI and no deploy/command execution.
+- [x] Added advisor regression coverage for intent routing, access control, scope isolation, secret redaction, verified versus source-reported experience, and no mutation.
+- [ ] Verify the hosted Release Advisor with an authorized live workspace; demo and stored provider results do not establish live provider operation.
