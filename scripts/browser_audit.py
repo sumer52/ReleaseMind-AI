@@ -56,14 +56,14 @@ def main():
                 page.goto(BASE+'/#'+route)
                 page.locator('h1').wait_for()
                 page.add_script_tag(path=str(AXE))
-                results=page.evaluate('async () => (await axe.run()).violations.map(({id,impact,nodes})=>({id,impact,count:nodes.length}))')
+                results=page.evaluate('async () => (await axe.run()).violations.map(({id,impact,nodes})=>({id,impact,count:nodes.length,targets:nodes.slice(0,3).map(n=>n.target)}))')
                 audits.append({'width':width,'route':route,'violations':results})
         browser.close()
     output={'layout':outcomes,'accessibility':audits,'javascript_errors':errors}
     (ROOT/'browser-audit.json').write_text(json.dumps(output,indent=2),encoding='utf-8')
     assert not errors, errors
-    critical=[x for a in audits for x in a['violations'] if x['impact']=='critical']
-    assert not critical, critical
+    blocking=[x for a in audits for x in a['violations'] if x['impact'] in ('critical','serious')]
+    assert not blocking, blocking
     print(f'{len(outcomes)} layout checks; {len(audits)} axe scans; {len(errors)} JavaScript exceptions')
 
 if __name__=='__main__':

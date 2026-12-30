@@ -61,7 +61,7 @@ export default function ReleaseAdvisor({api,status,go}){
     <div className="pagehead"><div><h1>Release Advisor</h1><p>Ask about recorded risk, operational experience and release checks.</p></div><button className="btn secondary" disabled={pending} onClick={()=>newThread()}><MessageSquarePlus size={17}/> New conversation</button></div>
     <div className="advisor-layout">
       <aside className="panel advisor-history" aria-label="Current visit conversations">
-        <h3>Conversations</h3><p className="muted">In this visit only; not saved on the server.</p>
+        <h2>Conversations</h2><p className="muted">In this visit only; not saved on the server.</p>
         <div className="advisor-thread-list">{threads.map(t=><button key={t.id} disabled={pending} aria-current={t.id===active?'true':undefined} onClick={()=>{setActive(t.id);setFailure(null);setDraft('')}}><strong>{t.title}</strong><small>{t.repository} · {t.environment}</small></button>)}</div>
       </aside>
       <section className="panel advisor-chat" aria-label="Release Advisor conversation">

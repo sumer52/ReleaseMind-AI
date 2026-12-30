@@ -79,3 +79,11 @@ input::placeholder,textarea::placeholder{color:#a9b9ca}
 @media(max-width:830px){.sidebar:not(.open){visibility:hidden}.sidebar.open{visibility:visible}.topbar{padding-inline:12px}.crumb{min-width:0}.crumb b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.topactions{flex:none}.advisor-transcript{height:clamp(280px,43dvh,500px)}.landing-hero{padding:37px 0 27px}.content{padding:16px}}
 @media(max-width:430px){.content{padding:12px}.topactions{gap:5px}.topactions>.iconbtn:nth-of-type(2){display:none}.advisor-scope{grid-template-columns:1fr;gap:7px;padding:12px}.advisor-history{padding:12px}.advisor-composer{padding:10px 12px}.followups{padding:8px 12px}.advisor-message.user{max-width:94%}.advisor-evidence summary{gap:7px;padding:10px}.advisor-evidence summary>svg{display:none}.advisor-evidence dl{grid-template-columns:1fr;gap:4px}.advisor-evidence dd{margin-bottom:4px}.stathead{align-items:start}.stathead .metric-icon{width:24px;height:24px}.stats{gap:8px}.panel{padding:14px}.advisor-chat{padding:0}.landing-header{gap:8px;flex-wrap:wrap}.landing-actions{flex-wrap:wrap}.landing-actions>.btn{min-height:40px}.landing-pipeline{padding:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Never fade legible content: prevent low-contrast intermediate frames. */
+.content{animation:none}
+.panel h2,.landing-features h2{font-size:16px;line-height:1.4;font-weight:650;letter-spacing:-.2px}
+.advisor-welcome h2{font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:-.035em}
+.connection-state h2{font-size:22px}
+.evidence h3{display:flex;align-items:center;gap:8px;color:#c0ddfb;font-size:14px;margin:4px 0 9px}
+.workspace-loading{min-height:100vh;display:grid;place-items:center;padding:20px;color:var(--muted)}
