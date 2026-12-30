@@ -41,7 +41,7 @@ function DemoPreview(){
     <div className="sg-repo"><span className="sg-repo-icon"><Github size={23}/></span><div><strong>example/service</strong><small><GitBranch size={13}/> change review · staging</small></div><span className="sg-chip"><LockKeyhole size={12}/> Sample</span></div>
     <div className="sg-demo-options" aria-label="Select illustrative scenario">{examples.map((e,i)=><button type="button" key={e.label} aria-pressed={choice===i} onClick={()=>setChoice(i)}>{e.label}</button>)}</div>
     <div className="sg-case" aria-live="polite">
-      <div className="sg-case-top"><div><span className="sg-mono"><GitPullRequest size={14}/> Change context</span><h3>{example.commit}</h3><small className="sg-mono">{example.file}</small></div><span className={'sg-risk '+example.riskTone}><AlertTriangle size={14}/>{example.risk}</span></div>
+      <div className="sg-case-top"><div><span className="sg-mono"><GitPullRequest size={14}/> Change context</span><h2>{example.commit}</h2><small className="sg-mono">{example.file}</small></div><span className={'sg-risk '+example.riskTone}><AlertTriangle size={14}/>{example.risk}</span></div>
       <div className="sg-evidence-row"><FileCode2 size={19}/><div><span>Detected change</span><b>{example.change}</b></div></div>
       <div className="sg-evidence-row"><BrainCircuit size={19}/><div><span>Historical memory</span><b>{example.history}</b></div></div>
       <div className="sg-evidence-row sg-recommend"><ShieldCheck size={19}/><div><span>Recommended action</span><b>{example.recommend}</b></div></div>

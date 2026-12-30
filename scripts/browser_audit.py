@@ -1,5 +1,6 @@
 """Production-build smoke checks against an isolated demo backend."""
 import json
+import base64
 import os
 from pathlib import Path
 from urllib.parse import quote
@@ -67,16 +68,19 @@ def main():
         page.keyboard.press('Escape')
         assert page.get_by_role('button',name='Open navigation').get_attribute('aria-expanded')=='false'
         audits=[]
+        screenshots=[]
         for width in [390,1440]:
             page.set_viewport_size({'width':width,'height':900})
             for route in ['landing','overview','advisor','analyze','settings']:
                 page.goto(BASE+'/#'+route)
                 page.locator('h1').wait_for()
+                if route in ('landing','overview','advisor'):
+                    screenshots.append({'width':width,'route':route,'png_base64':base64.b64encode(page.screenshot(full_page=True)).decode('ascii')})
                 page.add_script_tag(path=str(AXE))
                 results=page.evaluate('async () => (await axe.run()).violations.map(({id,impact,nodes})=>({id,impact,count:nodes.length,targets:nodes.slice(0,3).map(n=>n.target)}))')
                 audits.append({'width':width,'route':route,'violations':results})
         browser.close()
-    output={'layout':outcomes,'accessibility':audits,'javascript_errors':errors}
+    output={'layout':outcomes,'accessibility':audits,'javascript_errors':errors,'screenshots':screenshots}
     (ROOT/'browser-audit.json').write_text(json.dumps(output,indent=2),encoding='utf-8')
     assert not errors, errors
     blocking=[x for a in audits for x in a['violations'] if x['impact'] in ('critical','serious')]
