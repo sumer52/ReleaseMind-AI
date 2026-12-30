@@ -12,7 +12,7 @@ const steps = [
 ];
 export function Pipeline({status,compact=false}) {
  const [selected,setSelected] = useState(0);
- const mode = !status ? 'Mode not verified' : status.mode === 'live' ? 'Cloud adapters configured' : 'Local demo';
+ const mode = !status ? 'Architecture illustration' : status.mode === 'live' ? 'Cloud adapters configured' : 'Local demo';
  const SelectedIcon=steps[selected][2];
  return <div className={'sg-flow'+(compact?' compact':'')}>
    <div className="sg-flow-rail" aria-label="Release intelligence workflow">

@@ -74,7 +74,14 @@ def main():
             for route in ['landing','overview','advisor','analyze','settings']:
                 page.goto(BASE+'/#'+route)
                 page.locator('h1').wait_for()
+                if route == 'landing':
+                    heading = page.locator('.sg-case-top h2')
+                    assert heading.evaluate("el => parseFloat(getComputedStyle(el).letterSpacing) >= -0.1"), 'Demo title has crowded tracking'
+                    assert heading.evaluate("el => el.scrollWidth <= el.clientWidth+1"), 'Demo title is clipped'
+                    assert page.locator('.skip-link').evaluate("el => el.clientWidth <= 1 || el.matches(':focus-visible')"), 'Skip link visible without keyboard focus'
                 if route in ('landing','overview','advisor'):
+                    page.locator('h1').focus() if page.locator('h1').get_attribute('tabindex') is not None else None
+                    page.evaluate("window.scrollTo(0,0)")
                     screenshots.append({'width':width,'route':route,'png_base64':base64.b64encode(page.screenshot(full_page=True)).decode('ascii')})
                 page.add_script_tag(path=str(AXE))
                 results=page.evaluate('async () => (await axe.run()).violations.map(({id,impact,nodes})=>({id,impact,count:nodes.length,targets:nodes.slice(0,3).map(n=>n.target)}))')

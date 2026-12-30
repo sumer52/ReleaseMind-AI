@@ -20,6 +20,7 @@ function readRoute(){const [page,...rest]=(location.hash.slice(1)||'landing').sp
 export default function App(){
  const [route,setRoute]=useState(readRoute),[mobile,setMobile]=useState(false),[token,setToken]=useState(sessionStorage.getItem('rm-token')||''),[draftToken,setDraftToken]=useState(''),[status,setStatus]=useState(null),[dashboard,setDashboard]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0),[locked,setLocked]=useState(false);
  const {page,param}=route;
+ useEffect(()=>{window.scrollTo({top:0,left:0,behavior:'instant'})},[page,param]);
  const [collapsed,setCollapsed]=useState(false);
  const tokenRef=useRef(token);tokenRef.current=token;
  const drawerButton=useRef(null);

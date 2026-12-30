@@ -58,3 +58,16 @@
 
 /* Keep the illustrative mobile console easy to paint on slower devices. */
 @media(max-width:850px){.sg-hero::before{background:linear-gradient(#24324430 1px,transparent 1px),linear-gradient(90deg,#24324430 1px,transparent 1px);background-size:38px 38px;mask-image:none;opacity:.6}.sg-demo{box-shadow:none}}
+
+/* Text integrity: small headings must not inherit large-display tracking. */
+.sg-case-top h2{letter-spacing:0;word-spacing:.045em;line-height:1.4;font-size:17px;overflow-wrap:break-word}
+.sg-hero h1{letter-spacing:-.045em}
+.sg-section-heading h2,.sg-end h2{letter-spacing:-.035em}
+.tablewrap .pill{white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:max-content}
+.sg-demo-caption,.sg-evidence-row span,.sg-demo-checks{font-size:12px}
+html{scroll-padding-top:78px}
+#main-content{scroll-margin-top:78px}
+/* Hide the keyboard skip link without removing it from the tab order. */
+.skip-link{width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;transform:none}
+.skip-link:focus-visible{width:auto;height:auto;padding:12px;margin:0;overflow:visible;clip:auto;clip-path:none;white-space:normal;outline:2px solid #75B9FF;outline-offset:2px}
+@media(max-width:480px){.sg-case-top h2{font-size:15px;letter-spacing:0;word-spacing:.045em}.sg-hero h1{letter-spacing:-.035em}.sg-demo-caption,.sg-evidence-row span,.sg-demo-checks{font-size:11px}.sg-demo-bar{overflow-wrap:break-word}}
