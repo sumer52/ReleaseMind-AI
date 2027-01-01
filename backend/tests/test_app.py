@@ -242,3 +242,7 @@ def test_shipguard_cors_alias(monkeypatch):
         assert result.status_code == 400
     monkeypatch.setenv('CORS_ORIGINS', 'http://localhost:5173')
     assert Settings().cors == ('http://localhost:5173',)
+
+def test_public_demo_and_headers_and_auth_messages(client):
+    r=client.get('/api/public/demo');assert r.status_code==200 and r.headers['x-content-type-options']=='nosniff'
+    assert 'execution_requires_operator_token' in r.json()

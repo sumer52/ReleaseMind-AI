@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
-import json,hmac,re,asyncio,uuid
+import json,hmac,re,asyncio,uuid,time
+from collections import defaultdict,deque
 from typing import Literal
 from fastapi import FastAPI,Depends,HTTPException,Request,BackgroundTasks,Header,Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -31,10 +32,26 @@ def make_app(settings=None,db=None,engine=None,github=None):
         yield
     app=FastAPI(title='ShipGuard AI',version='1.0.0',description='Advisory deployment risk analysis and verified experience retention',lifespan=lifespan,docs_url='/docs' if settings.mode=='demo' else None,redoc_url=None,openapi_url='/openapi.json' if settings.mode=='demo' else None)
     if settings.cors:app.add_middleware(CORSMiddleware,allow_origins=list(settings.cors),allow_methods=['GET','POST'],allow_headers=['Authorization','Content-Type'])
+    attempts=defaultdict(deque)
+    @app.middleware('http')
+    async def guard(req,call_next):
+        # Rate-limit auth failures and expensive AI/import/demo actions per client.
+        key=(req.client.host if req.client else 'unknown',req.url.path)
+        now=time.monotonic();q=attempts[key]
+        while q and q[0]<now-60:q.popleft()
+        expensive=req.method=='POST' and req.url.path.startswith(('/api/analyze','/api/advisor','/api/reflect','/api/dataset','/api/demo'))
+        if expensive and len(q)>=20:
+            return JSONResponse(status_code=429,content={'detail':'Too many requests. Wait a minute and retry.'},headers={'Retry-After':'60'})
+        if expensive:q.append(now)
+        res=await call_next(req)
+        res.headers.update({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), geolocation=(), payment=()','Cache-Control':'no-store'})
+        return res
     @app.exception_handler(IntegrationError)
     async def provider_error(req,exc):return JSONResponse(status_code=502,content={'detail':str(exc)})
     def authorize(authorization:str=Header(default='')):
-        if settings.access_token and not hmac.compare_digest(authorization,'Bearer '+settings.access_token):raise HTTPException(401,'Dashboard access token required')
+        if settings.access_token:
+            if not authorization:raise HTTPException(401,'Access token missing. Enter the operator token, or explore the public controlled demo from the home page.')
+            if not hmac.compare_digest(authorization,'Bearer '+settings.access_token):raise HTTPException(401,'Access token invalid. Check the operator token and try again.')
     def repo_allowed(repo):
         if repo.lower() not in settings.authorized_repos:raise HTTPException(403,'Repository is not allowlisted. Set GITHUB_ALLOWED_REPOS.')
     def list_table(table,limit=100,repo=None):
@@ -45,6 +62,9 @@ def make_app(settings=None,db=None,engine=None,github=None):
     auth=[Depends(authorize)]
     @app.get('/health')
     def health():return {'status':'ok','mode':settings.mode}
+    @app.get('/api/public/demo')
+    def public_demo():
+        return {'controlled_demo':settings.controlled_demo,'execution_requires_operator_token':True,'cases':[{'id':k,'title':v['title'],'category':v['category']} for k,v in CASES.items()] if settings.controlled_demo else [],'note':'Public preview only. No production data, no fabricated metrics. Running a case requires the operator token.'}
     @app.get('/api/status',dependencies=auth)
     def status():
         path=ROOT/'data/historical_memory/cicd_train_candidates.csv'
@@ -55,7 +75,7 @@ def make_app(settings=None,db=None,engine=None,github=None):
             analyses=s.scalars(select(Analysis).where(Analysis.repository.in_(settings.authorized_repos))).all();mem=s.scalars(select(Experience).where(Experience.repository.in_(settings.authorized_repos))).all();runs=s.scalars(select(Run).where(Run.repository.in_(settings.authorized_repos))).all()
             events=s.scalars(select(Event).where(Event.repository.in_(settings.authorized_repos))).all()
         counts={k:sum(a.result['risk']['level']==k for a in analyses) for k in ['critical','high','medium','low','unknown']}
-        return {'counts':{'repositories':len(settings.authorized_repos),'analyses':len(analyses),'high_risk':counts['high']+counts['critical'],'memories':len(mem),'verified_experiences':sum(e.source in ('controlled_test','developer_confirmed') for e in mem),'synced_memories':sum(e.sync_status=='synced' for e in mem),'runs':len(runs),'passed':sum(r.status=='success' for r in runs),'failed':sum(r.status=='failure' for r in runs),'webhooks':len(events)},'risk_distribution':counts,'recent_analyses':list_table(Analysis,8),'recent_runs':list_table(Run,8),'recent_events':list_table(Event,8)}
+        return {'counts':{'repositories':len(settings.authorized_repos),'analyses':len(analyses),'high_risk':counts['high']+counts['critical'],'memories':len(mem),'verified_experiences':sum(e.source in ('controlled_test','developer_confirmed') for e in mem),'synced_memories':sum(e.sync_status=='synced' for e in mem),'runs':len(runs),'passed':sum(r.status=='success' for r in runs),'failed':sum(r.status=='failure' for r in runs),'webhooks':len(events)},'risk_distribution':counts,'recent_analyses':list_table(Analysis,8),'recent_runs':list_table(Run,8),'recent_events':list_table(Event,8),'readiness':({'score':round(100*(0.6*(1-counts['high']-counts['critical'])/max(1,len(analyses))+0.4*(sum(r.status=='success' for r in runs)/max(1,len(runs))))),'basis':'60% analyses not high/critical + 40% successful recorded runs','analyses':len(analyses),'runs':len(runs)} if analyses and runs else {'score':None,'basis':'Insufficient recorded analyses and runs','analyses':len(analyses),'runs':len(runs)})}
     @app.get('/api/repositories',dependencies=auth)
     def repositories():
         with db.session() as s:
