@@ -8,7 +8,7 @@ export function Pipeline({status,compact=false}){
  return <div className={'stitch-pipeline'+(compact?' compact':'')}>{steps.map(([title,desc,I],i)=><React.Fragment key={title}>{i>0&&<span className="pipe-connector" aria-hidden="true"><ChevronRight size={15}/></span>}<div className="pipe-node"><I size={23}/><b>{title}</b><small>{desc}</small></div></React.Fragment>)}</div>
 }
 function DashboardPreview(){
- return <div className="hero-preview" aria-label="ShipGuard dashboard preview">
+ return <div className="hero-preview" role="img" aria-label="Preview of the ShipGuard dashboard with empty states: no data is shown until a repository is connected">
   <div className="preview-bar"><span className="preview-dots" aria-hidden="true"><i/><i/><i/></span><span className="preview-url">shipguard · release workspace</span><span className="preview-live"><i/>Preview</span></div>
   <div className="preview-body">
    <aside className="preview-side" aria-hidden="true">
@@ -45,13 +45,13 @@ const FEATURES=[
 export default function Landing({go,status}){
  const [scrolled,setScrolled]=useState(false);
  useEffect(()=>{const on=()=>setScrolled(window.scrollY>24);on();window.addEventListener('scroll',on,{passive:true});return()=>window.removeEventListener('scroll',on)},[]);
- return <div className="landing">
+ return <div className="landing"><a className="skip-link" href="#landing-main" onClick={e=>{e.preventDefault();document.getElementById('landing-main')?.focus()}}>Skip to content</a>
   <header className={"landing-header"+(scrolled?" scrolled":"")}>
    <button className="brand landing-brand" onClick={()=>go('landing')}><img className="brandmark" src={brandMark} width="40" height="40" alt=""/><div>ShipGuard<span> AI</span><small>Deployment intelligence</small></div></button>
-   <nav className="landing-nav" aria-label="Landing"><a href="#features">Features</a><a href="#pipeline">Pipeline</a><a href="#how">How it works</a></nav>
+   <nav className="landing-nav" aria-label="On this page">{[['features','Features'],['pipeline','Pipeline'],['how','How it works']].map(([id,label])=><button key={id} type="button" onClick={()=>document.getElementById(id)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}>{label}</button>)}</nav>
    <div className="landing-actions"><Button secondary onClick={()=>go('login')}>Workspace access</Button><Button onClick={()=>go('overview')}>Open dashboard <ArrowRight size={17}/></Button></div>
   </header>
-  <main className="landing-main">
+  <main className="landing-main" id="landing-main" tabIndex={-1}>
    <section className="landing-hero">
     <div className="hero-copy">
      <div className="hero-kicker"><BrainCircuit size={17}/> Deployment intelligence for engineering teams</div>
@@ -71,7 +71,7 @@ export default function Landing({go,status}){
     <div className="landing-features">{FEATURES.map(([I,t,d])=><Card key={t}><div className="metric-icon"><I size={21}/></div><h3>{t}</h3><p>{d}</p></Card>)}</div>
    </section>
    <Card className="landing-pipeline">
-    <div id="pipeline" className="panelhead"><div><h2>Continuous self-learning pipeline</h2><p>Architecture overview — not live telemetry.</p></div><BrainCircuit size={20}/></div>
+    <div id="pipeline" className="panelhead"><div><h2>How a change is checked</h2><p>Architecture overview — not live telemetry.</p></div><BrainCircuit size={20}/></div>
     <Pipeline status={status}/>
    </Card>
    <section id="how" className="landing-section how">
@@ -87,6 +87,6 @@ export default function Landing({go,status}){
     <div className="resultline"><Button onClick={()=>go('overview')}>Open dashboard <ArrowRight size={18}/></Button><Button secondary onClick={()=>go('advisor')}>Release Advisor <MessageSquare size={18}/></Button></div>
    </section>
   </main>
-  <footer>ShipGuard AI · Advisory intelligence · Human-approved outcomes</footer>
+  <footer><span>ShipGuard AI · Advisory only · A human approves every action</span><nav aria-label="Footer"><button type="button" className="textbtn" onClick={()=>go('overview')}>Dashboard</button><button type="button" className="textbtn" onClick={()=>go('advisor')}>Release Advisor</button><button type="button" className="textbtn" onClick={()=>go('login')}>Workspace access</button></nav></footer>
  </div>
 }
