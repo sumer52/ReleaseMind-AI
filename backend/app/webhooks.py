@@ -23,6 +23,11 @@ def event_details(kind,p):
     if kind=='deployment_status':
         dep=p.get('deployment') or {}; status=p.get('deployment_status') or {}
         return repository,{'run_id':int(status.get('id') or 0),'sha':sha(dep.get('sha')),'status':str(status.get('state') or 'unknown')[:30],'name':f"Deployment / {str(status.get('environment') or dep.get('environment') or 'unknown')[:60]}",'url':str(status.get('log_url') or '')[:500]}
+    if kind in ('installation','installation_repositories'):
+        inst=p.get('installation') or {}
+        return repository or 'github/app',{'installation_id':int(inst.get('id') or 0),'action':str(p.get('action',''))[:40],
+            'account':str((inst.get('account') or {}).get('login',''))[:120],
+            'repositories':[str(r.get('full_name','')).lower() for r in (p.get('repositories') or p.get('repositories_added') or [])][:100]}
     return repository,None
 
 def process_event(db,settings,github,engine,id):
@@ -32,7 +37,9 @@ def process_event(db,settings,github,engine,id):
         e=s.get(Event,id); repo=e.repository;kind=e.kind;d=e.details
     try:
         if repo not in settings.authorized_repos:raise IntegrationError('Repository no longer allowlisted')
-        if kind in ('push','pull_request'):
+        if kind in ('installation','installation_repositories'):
+            pass  # recorded as event; user links via /api/github/sync after sign-in
+        elif kind in ('push','pull_request'):
             if not d['sha']:raise IntegrationError('No valid commit SHA')
             files=github.changes(repo,d)
             engine.analyze(AnalyzeRequest(repository=repo,environment='ci',title=d['title'][:230] or 'GitHub changes',commit_sha=d['sha'],changes=[Change(**f) for f in files],notes='GitHub event; analysis limited to first 30 changed files. Missing patches may hide risks.'))

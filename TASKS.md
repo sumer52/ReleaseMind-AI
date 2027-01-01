@@ -40,3 +40,5 @@
 - [x] Added advisor regression coverage and CI browser, axe and Lighthouse audit scripts.
 - [ ] Verify CI execution, review audit artifacts, confirm live authenticated integrations and deploy only after passing checks.
 
+
+- [x] GitHub App/OAuth + risk/readiness/rollback/metrics/troubleshoot + deployment sync (PR #6, backend 47 passed)

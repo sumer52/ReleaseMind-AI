@@ -80,6 +80,12 @@ class Groq:
         risk.evidence_ids=[x for x in risk.evidence_ids if x in allowed]
         if not risk.evidence_ids:risk.evidence_quality='limited' if static else 'none'
         elif risk.evidence_quality=='verified':risk.evidence_quality='historical' # provider extraction cannot itself verify an outcome
+        # Evidence caps: model cannot claim critical/high or files outside the change without support.
+        changed={c.get('path') for c in context.get('changes',[]) if isinstance(c,dict)}
+        if changed:risk.affected_files=[f for f in risk.affected_files if f in changed][:20]
+        if risk.level=='critical' and not (risk.evidence_ids and static):risk.level='high'
+        if risk.level in ('high','critical') and not risk.evidence_ids and not static:risk.level='unknown';risk.evidence_quality='none'
+        if risk.level=='low' and not risk.evidence_ids and not static:risk.level='unknown'
         return risk
 
 class GitHub:

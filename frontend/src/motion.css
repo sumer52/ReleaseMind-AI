@@ -1,0 +1,112 @@
+/* ShipGuard motion layer: background, buttons, badges, navigation.
+   Transform/opacity only, slow cycles, no WebGL/particles. */
+body::before{content:"";position:fixed;inset:-18%;z-index:-2;pointer-events:none;
+ background:
+  radial-gradient(560px 360px at 18% 12%,rgba(37,131,216,.20),transparent 62%),
+  radial-gradient(520px 340px at 86% 8%,rgba(66,215,181,.12),transparent 62%),
+  radial-gradient(640px 420px at 70% 88%,rgba(90,90,220,.10),transparent 62%);
+ animation:sg-aurora 26s ease-in-out infinite alternate;will-change:transform}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+ background-image:linear-gradient(rgba(117,185,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(117,185,255,.045) 1px,transparent 1px);
+ background-size:56px 56px;
+ -webkit-mask-image:radial-gradient(90% 70% at 50% 0%,#000 30%,transparent 100%);
+ mask-image:radial-gradient(90% 70% at 50% 0%,#000 30%,transparent 100%)}
+@keyframes sg-aurora{from{transform:translate3d(-2.5%,-1.5%,0) scale(1)}to{transform:translate3d(2.5%,2%,0) scale(1.06)}}
+.landing,.shell{background:transparent}
+/* navigation background + scroll state */
+.landing-header,.topbar{transition:background .3s ease,border-color .3s ease,box-shadow .3s ease,padding .3s ease}
+.landing-header.scrolled,.topbar.scrolled{background:rgba(7,15,27,.92);border-bottom-color:rgba(117,185,255,.45);box-shadow:0 12px 34px rgba(0,0,0,.42)}
+.landing-header.scrolled{padding-top:9px;padding-bottom:9px}
+.landing-nav a{position:relative;padding:6px 2px;transition:color .2s ease}
+.landing-nav a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;
+ background:linear-gradient(90deg,#75B9FF,#42D7B5);transform:scaleX(0);transform-origin:left;transition:transform .28s cubic-bezier(.22,1,.36,1)}
+.landing-nav a:hover::after,.landing-nav a:focus-visible::after{transform:scaleX(1)}
+.sidebar{background:linear-gradient(180deg,rgba(14,30,50,.96),rgba(8,18,32,.96));backdrop-filter:blur(14px)}
+nav button{position:relative;overflow:hidden;transition:background .2s ease,color .2s ease,transform .16s ease}
+nav button::before{content:"";position:absolute;left:0;top:18%;bottom:18%;width:3px;border-radius:3px;
+ background:linear-gradient(180deg,#75B9FF,#42D7B5);transform:scaleY(0);transition:transform .25s cubic-bezier(.22,1,.36,1)}
+nav button:hover{transform:translateX(2px)}
+nav button.active::before{transform:scaleY(1)}
+.preview-nav{transition:background .2s ease,color .2s ease,transform .2s ease}
+.preview-nav.active{box-shadow:inset 3px 0 0 #42D7B5}
+/* buttons: shine, press, loading */
+.btn{position:relative;overflow:hidden;isolation:isolate;transition:transform .16s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease}
+.btn::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.28) 50%,transparent 65%);
+ transform:translateX(-130%);transition:transform .55s ease}
+.btn:hover:not(:disabled)::after{transform:translateX(130%)}
+.btn:hover:not(:disabled){transform:translateY(-1.5px)}
+.btn.primary:hover:not(:disabled){box-shadow:0 14px 32px rgba(23,115,196,.45)}
+.btn:active:not(:disabled){transform:translateY(0) scale(.97)}
+.btn svg{transition:transform .2s ease}
+.btn:hover:not(:disabled) svg{transform:translateX(2px)}
+.btn[aria-busy="true"],.btn.loading{pointer-events:none;opacity:.85}
+.btn[aria-busy="true"]::before,.btn.loading::before{content:"";width:15px;height:15px;flex:none;border-radius:50%;
+ border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sg-spin .7s linear infinite}
+@keyframes sg-spin{to{transform:rotate(360deg)}}
+.iconbtn{transition:transform .16s ease,background .18s ease,color .18s ease,border-color .18s ease}
+.iconbtn:hover{transform:translateY(-1px);border-color:rgba(117,185,255,.6)}
+.iconbtn:active{transform:scale(.94)}
+/* badges: pulse */
+.badge{animation:sg-badge 1.8s ease-in-out infinite}
+@keyframes sg-badge{0%,100%{box-shadow:0 0 0 0 rgba(244,80,80,.55)}55%{box-shadow:0 0 0 6px rgba(244,80,80,0)}}
+.preview-live i,.mode-dot,.connection .online{animation:sg-dot 2.2s ease-in-out infinite}
+@keyframes sg-dot{0%,100%{box-shadow:0 0 0 3px rgba(66,215,181,.16)}55%{box-shadow:0 0 0 7px rgba(66,215,181,.02)}}
+.hero-kicker,.preview-badge{animation:sg-badge-soft 3.2s ease-in-out infinite}
+@keyframes sg-badge-soft{0%,100%{border-color:rgba(66,140,210,.45)}55%{border-color:rgba(66,215,181,.65)}}
+.pill.danger i,.risk-label.danger i{animation:sg-dot-red 1.6s ease-in-out infinite}
+@keyframes sg-dot-red{0%,100%{box-shadow:0 0 0 2px rgba(248,113,113,.25)}55%{box-shadow:0 0 0 6px rgba(248,113,113,.02)}}
+.pill{transition:transform .16s ease,border-color .16s ease}
+.pill:hover{transform:translateY(-1px)}
+/* cards + pipeline motion */
+.panel,.pipe-node,.how-steps li{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.pipe-node:hover{transform:translateY(-3px);border-color:rgba(117,185,255,.55)}
+.hero-preview{transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s ease}
+.hero-preview:hover{transform:translateY(-4px) perspective(1200px) rotateX(.6deg);box-shadow:0 44px 96px rgba(0,0,0,.55)}
+/* mobile nav */
+@media(max-width:830px){
+ .sidebar{transition:transform .32s cubic-bezier(.22,1,.36,1),visibility .32s}
+ .overlay{animation:sg-fade .25s ease both}
+ nav button:hover{transform:none}
+}
+@keyframes sg-fade{from{opacity:0}to{opacity:1}}
+@media(max-width:640px){
+ body::before{animation-duration:40s}
+ .btn::after{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ body::before,.badge,.preview-live i,.mode-dot,.connection .online,.hero-kicker,.preview-badge,.pill.danger i{animation:none!important}
+ .btn::after{display:none}
+ .btn:hover,.iconbtn:hover,nav button:hover,.pipe-node:hover,.hero-preview:hover,.pill:hover{transform:none}
+ .landing-nav a::after,nav button::before{transition:none}
+}
+
+/* Reference-adapted layer: ShopSmart spring press + skeleton handoff,
+   SmartPYQ intro/nav pill, portfolio IO-reveal + paused infinite motion. */
+:root{--sg-spring:cubic-bezier(.22,1.36,.36,1);--sg-ease:cubic-bezier(.22,1,.36,1)}
+@keyframes sg-intro{from{opacity:0;transform:translateY(14px) scale(.995)}to{opacity:1;transform:none}}
+.landing-hero .hero-copy>*{animation:sg-intro .7s var(--sg-ease) both}
+.landing-hero .hero-copy>*:nth-child(2){animation-delay:.07s}.landing-hero .hero-copy>*:nth-child(3){animation-delay:.14s}
+.landing-hero .hero-copy>*:nth-child(4){animation-delay:.21s}.landing-hero .hero-copy>*:nth-child(5){animation-delay:.28s}
+.hero-preview{animation:sg-intro .85s var(--sg-ease) .18s both}
+html.sg-reveal .landing-section .panel,html.sg-reveal .how-steps li,html.sg-reveal .pipe-node,html.sg-reveal .content .panel{opacity:0;transform:translateY(18px)}
+html.sg-reveal .sg-in{opacity:1!important;transform:none!important;transition:opacity .6s var(--sg-ease),transform .6s var(--sg-ease)}
+html.sg-reveal .landing-features .panel:nth-child(2).sg-in{transition-delay:.06s}
+html.sg-reveal .landing-features .panel:nth-child(3).sg-in{transition-delay:.12s}
+html.sg-reveal .landing-features .panel:nth-child(4).sg-in{transition-delay:.18s}
+html.sg-reveal .landing-features .panel:nth-child(5).sg-in{transition-delay:.24s}
+html.sg-reveal .landing-features .panel:nth-child(6).sg-in{transition-delay:.3s}
+.btn:active:not(:disabled),.iconbtn:active{transition-timing-function:var(--sg-spring)}
+nav button.active{background:linear-gradient(90deg,rgba(37,131,216,.28),rgba(66,215,181,.12));box-shadow:inset 0 0 0 1px rgba(117,185,255,.35)}
+.preview-skeleton i{position:relative;overflow:hidden}
+.preview-skeleton i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.16) 50%,transparent 70%);transform:translateX(-120%);animation:sg-shimmer 1.6s ease-in-out infinite}
+@keyframes sg-shimmer{to{transform:translateX(120%)}}
+.workspace-loading{animation:sg-intro .45s var(--sg-ease) both}
+.content{animation:sg-intro .4s var(--sg-ease) both}
+.stats .stat strong{font-variant-numeric:tabular-nums}
+.panel:hover{border-color:rgba(117,185,255,.4);box-shadow:0 16px 40px rgba(0,0,0,.32)}
+@media(prefers-reduced-motion:reduce){
+ .landing-hero .hero-copy>*,.hero-preview,.content,.workspace-loading{animation:none!important}
+ html.sg-reveal .landing-section .panel,html.sg-reveal .how-steps li,html.sg-reveal .pipe-node,html.sg-reveal .content .panel{opacity:1;transform:none}
+ .preview-skeleton i::after{animation:none;display:none}
+}
