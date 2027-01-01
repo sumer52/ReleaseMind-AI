@@ -48,5 +48,10 @@
       "source": "/health",
       "destination": "https://releasemind-ai-api.onrender.com/health"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "security/github-app-staging-20270101": false
+    }
+  }
 }

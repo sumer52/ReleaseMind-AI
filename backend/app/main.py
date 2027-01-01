@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select,desc,func,update
 from sqlalchemy.exc import IntegrityError
 from .config import Settings,ROOT
+from .github_app import GitHubApp
 from .models import Database,Analysis,Experience,Run,Event,record
 from .schemas import AnalyzeRequest,Feedback,ImportRequest,ReflectRequest,MemoryCorrection
 from .engine import Engine
@@ -41,9 +42,10 @@ def make_app(settings=None,db=None,engine=None,github=None):
         now=time.monotonic();q=attempts[key]
         while q and q[0]<now-60:q.popleft()
         expensive=req.method=='POST' and req.url.path.startswith(('/api/analyze','/api/advisor','/api/reflect','/api/dataset','/api/demo'))
-        if expensive and len(q)>=20:
+        auth_limited=req.url.path in ('/api/auth/github/start','/api/auth/github/callback')
+        if (expensive or auth_limited) and len(q)>=20:
             return JSONResponse(status_code=429,content={'detail':'Too many requests. Wait a minute and retry.'},headers={'Retry-After':'60'})
-        if expensive:q.append(now)
+        if expensive or auth_limited:q.append(now)
         res=await call_next(req)
         res.headers.update({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), geolocation=(), payment=()','Cache-Control':'no-store'})
         return res
@@ -69,7 +71,7 @@ def make_app(settings=None,db=None,engine=None,github=None):
     @app.get('/api/status',dependencies=auth)
     def status():
         path=ROOT/'data/historical_memory/cicd_train_candidates.csv'
-        return {'mode':settings.mode,'advisory_only':True,'controlled_demo':settings.controlled_demo,'providers':{'hindsight':{'configured':bool(settings.hindsight_key),'active':False,'verification':'not tested in this status check'},'groq':{'configured':bool(settings.groq_key),'active':False,'model':settings.groq_model,'verification':'not tested in this status check'},'github_app':{'configured':bool(settings.github_app_id and settings.github_client_id and settings.github_private_key),'active':False,'verification':'not tested in this status check'},'vercel':{'configured':bool(settings.vercel_token),'active':False,'verification':'not tested in this status check'},'render':{'configured':bool(settings.render_token),'active':False,'verification':'not tested in this status check'},'github':{'configured':bool(settings.github_token and settings.webhook_secret),'active':False,'verification':'not tested in this status check'},'database':{'type':'sqlite' if settings.database_url.startswith('sqlite') else 'postgresql','active':True}},'repos':list(settings.authorized_repos),'dataset_available':path.exists() or Path(str(path)+'.gz').exists()}
+        return {'mode':settings.mode,'advisory_only':True,'controlled_demo':settings.controlled_demo,'providers':{'hindsight':{'configured':bool(settings.hindsight_key),'active':False,'verification':'not tested in this status check'},'groq':{'configured':bool(settings.groq_key),'active':False,'model':settings.groq_model,'verification':'not tested in this status check'},'github_app':{'configured':GitHubApp(settings).configured,'active':False,'verification':'not tested in this status check'},'vercel':{'configured':bool(settings.vercel_token),'active':False,'verification':'not tested in this status check'},'render':{'configured':bool(settings.render_token),'active':False,'verification':'not tested in this status check'},'github':{'configured':bool(settings.github_token and settings.webhook_secret),'active':False,'verification':'not tested in this status check'},'database':{'type':'sqlite' if settings.database_url.startswith('sqlite') else 'postgresql','active':True}},'repos':list(settings.authorized_repos),'dataset_available':path.exists() or Path(str(path)+'.gz').exists()}
     @app.get('/api/dashboard',dependencies=auth)
     def dashboard():
         with db.session() as s:

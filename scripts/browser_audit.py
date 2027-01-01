@@ -18,15 +18,25 @@ def main():
         page = context.new_page()
         errors = []
         page.on('pageerror', lambda err: errors.append(str(err)))
-        seed = context.request.post(BASE+'/api/analyze', data={'title':'Browser smoke test','repository':'demo/releasemind','environment':'staging','notes':'migration change'})
+        # Exercise the operator gate explicitly. CI uses an isolated localhost
+        # backend and synthetic token, not a production credential.
+        token = os.environ['SHIPGUARD_TEST_TOKEN']
+        assert context.request.get(BASE+'/api/status').status == 401
+        seed = context.request.post(BASE+'/api/analyze', headers={'Authorization': 'Bearer '+token}, data={'title':'Browser smoke test','repository':'demo/releasemind','environment':'staging','notes':'migration change'})
         assert seed.ok, seed.text()
         report_id = seed.json()['id']
-        routes = ['landing','login','overview','repositories','repository/'+quote('demo/releasemind',safe=''),'advisor','analyze','workflows','report/'+report_id,'lab','memory','benchmark','settings']
+        page.goto(BASE+'/#login')
+        page.get_by_label('Access token', exact=True).fill(token)
+        page.get_by_role('button', name='Unlock workspace').click()
+        page.locator('main .pagehead h1').wait_for()
+        assert page.evaluate("sessionStorage.getItem('rm-token')") == token
+        routes = ['landing','login','connect-github','overview','repositories','repository/'+quote('demo/releasemind',safe=''),'advisor','analyze','workflows','report/'+report_id,'lab','memory','benchmark','settings']
         for width in WIDTHS:
             page.set_viewport_size({'width':width,'height':900})
             for route in routes:
+                print(f'Checking {route} at {width}px', flush=True)
                 page.goto(BASE+'/#'+route)
-                if route not in ('landing','login'):
+                if route not in ('landing','login','connect-github'):
                     page.locator('main .pagehead h1').wait_for()
                 else:
                     page.locator('h1').wait_for()
@@ -52,7 +62,7 @@ def main():
         audits=[]
         for width in [390,1440]:
             page.set_viewport_size({'width':width,'height':900})
-            for route in ['landing','overview','advisor','analyze','settings']:
+            for route in ['landing','connect-github','overview','advisor','analyze','settings']:
                 page.goto(BASE+'/#'+route)
                 page.locator('h1').wait_for()
                 page.add_script_tag(path=str(AXE))

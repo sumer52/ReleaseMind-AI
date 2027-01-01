@@ -1,15 +1,15 @@
 """Platform endpoints: GitHub App onboarding, deployments, intelligence.
 Registered from main.make_app. Operator token = owner; OAuth session = user
 with repository isolation (only own connected repos)."""
-import json,hmac,uuid,time
+import json,hmac,uuid,time,hashlib,secrets,re
 import httpx
 from fastapi import Depends,HTTPException,Request,Header
 from fastapi.responses import RedirectResponse,JSONResponse
 from pydantic import Field
-from sqlalchemy import select,desc
+from sqlalchemy import select,desc,delete,update
 from .schemas import Strict,Change
-from .models import User,Installation,ConnectedRepo,Deployment,AuditLog,Run,Analysis,record
-from .github_app import GitHubApp,sign_state,verify_state,session_token,read_session
+from .models import User,Installation,ConnectedRepo,Deployment,AuditLog,Run,Analysis,OAuthState,GitHubSession,record
+from .github_app import GitHubApp
 from .intelligence import assess_risk,readiness,rollback_recommendation,metrics,troubleshoot
 from .security import verify_signature,sanitize
 from .integrations import IntegrationError,safe_request
@@ -29,91 +29,198 @@ def register(app,settings,db,authorize):
     gh=GitHubApp(settings)
     def audit(actor,action,detail=None):
         with db.session() as s:s.add(AuditLog(id=str(uuid.uuid4()),actor=actor,action=action,detail=sanitize(detail or {})));s.commit()
+    # A private, explicitly enabled owner-only preview: no public tenant access,
+    # operator data or repository code analysis through this session.
+    state_cookie='__Host-sg_oauth_state'
+    session_cookie='__Host-sg_session'
+    state_ttl=600
+    session_ttl=3600
+    def digest(value):return hmac.new(settings.session_secret.encode(),value.encode(),hashlib.sha256).hexdigest()
+    def cookie(res,name,value,max_age):
+        res.set_cookie(name,value,httponly=True,secure=True,samesite='lax',path='/',max_age=max_age)
+    def clear_cookie(res,name):
+        res.delete_cookie(name,httponly=True,secure=True,samesite='lax',path='/')
     def current_user(req:Request):
-        if not settings.session_secret:return None
-        return read_session(settings.session_secret,req.cookies.get('sg_session',''))
+        if not gh.configured:return None
+        raw=req.cookies.get(session_cookie,'')
+        if not raw or len(raw)>128:return None
+        with db.session() as s:
+            row=s.get(GitHubSession,digest(raw))
+            if not row or row.expires_at<=int(time.time()) or row.user_id!=settings.github_app_owner_id:return None
+            user=s.get(User,row.user_id)
+            return {'uid':user.id,'login':user.github_login} if user else None
     def require_user(req:Request):
         u=current_user(req)
         if not u:raise HTTPException(401,'Sign in with GitHub first.')
         return u
+    def require_origin(req:Request):
+        if req.headers.get('origin')!=settings.frontend_url:
+            raise HTTPException(403,'Invalid request origin')
     def user_repos(uid):
-        with db.session() as s:return [record(r) for r in s.scalars(select(ConnectedRepo).where(ConnectedRepo.user_id==uid)).all()]
+        with db.session() as s:
+            return [record(r) for r in s.scalars(select(ConnectedRepo).where(
+                ConnectedRepo.user_id==uid,ConnectedRepo.monitored==1).order_by(ConnectedRepo.full_name)).all()]
     def repo_visible(req,repo):
-        repo=repo.lower()
-        if repo in settings.authorized_repos:return True
         u=current_user(req)
-        return bool(u and any(r['full_name']==repo for r in user_repos(u['uid'])))
+        return bool(u and any(r['full_name']==repo.lower() for r in user_repos(u['uid'])))
     auth=[Depends(authorize)]
 
     @app.get('/api/auth/github/start')
-    def auth_start():
-        if not gh.configured or not settings.session_secret:
-            raise HTTPException(503,'GitHub App not configured. See docs/GITHUB_APP_SETUP.md')
-        state=sign_state(settings.session_secret,{'iat':int(time.time()),'nonce':uuid.uuid4().hex})
-        return RedirectResponse(gh.oauth_url(state))
-    @app.get('/api/auth/github/callback')
-    def auth_callback(code:str='',state:str=''):
-        if not gh.configured:raise HTTPException(503,'GitHub App not configured')
-        if not verify_state(settings.session_secret,state):raise HTTPException(400,'Invalid or expired OAuth state')
-        token=gh.exchange_code(code);me=gh.user(token)
-        uid=str(me['id']);login=str(me['login'])
+    def auth_start(req:Request):
+        if not gh.configured:
+            raise HTTPException(503,'GitHub App owner preview is not configured.')
+        raw=secrets.token_urlsafe(32);now=int(time.time())
         with db.session() as s:
-            if not s.get(User,uid):s.add(User(id=uid,github_login=login))
-            try:
-                for inst in gh.user_installations(token):
-                    iid=str(inst['id'])
-                    row=s.get(Installation,iid)
-                    if not row:s.add(Installation(id=iid,user_id=uid,account_login=str((inst.get('account') or {}).get('login',''))))
-                    elif row.user_id!=uid:row.user_id=uid
-            except IntegrationError:pass
+            s.execute(delete(OAuthState).where(OAuthState.expires_at<=now))
+            old=req.cookies.get(state_cookie,'')
+            if old and len(old)<=128:s.execute(delete(OAuthState).where(OAuthState.digest==digest(old)))
+            s.add(OAuthState(digest=digest(raw),expires_at=now+state_ttl));s.commit()
+        res=RedirectResponse(gh.oauth_url(raw))
+        cookie(res,state_cookie,raw,state_ttl)
+        return res
+
+    @app.get('/api/auth/github/callback')
+    def auth_callback(req:Request,code:str='',state:str=''):
+        if not gh.configured:raise HTTPException(503,'GitHub App owner preview is not configured')
+        browser_state=req.cookies.get(state_cookie,'')
+        if not code or not state or len(state)>128 or not hmac.compare_digest(state,browser_state):
+            raise HTTPException(400,'Invalid or expired OAuth state')
+        # Atomically consume the state before exchanging the authorization code.
+        now=int(time.time())
+        with db.session() as s:
+            consumed=s.execute(delete(OAuthState).where(OAuthState.digest==digest(state),OAuthState.expires_at>now)).rowcount
+            s.commit()
+        if consumed!=1:raise HTTPException(400,'Invalid or expired OAuth state')
+        try:
+            token=gh.exchange_code(code);me=gh.user(token)
+            uid=str(me['id']);login=str(me['login'])
+            if uid!=settings.github_app_owner_id:
+                raise HTTPException(403,'This preview is restricted to the app owner')
+            # The user-token endpoint gives only repositories accessible to BOTH
+            # the installed app and the signed-in user. Do not mint an app token
+            # to enumerate a shared organization's repositories.
+            grants={}
+            for inst in gh.user_installations(token):
+                account=inst.get('account') or {}
+                if str(account.get('id'))!=uid or account.get('type')!='User':continue
+                iid=str(inst['id'])
+                repos=[]
+                for r in gh.user_installation_repositories(token,iid):
+                    full=str(r['full_name']).lower()
+                    if not re.fullmatch(r'[a-z0-9_.-]+/[a-z0-9_.-]+',full) or full.split('/')[0]!=login.lower():
+                        raise IntegrationError('Unexpected repository authorization')
+                    repos.append((full,int(bool(r['private']))))
+                grants[iid]=(str(account.get('login','')),repos)
+        except (IntegrationError,KeyError,TypeError,ValueError):
+            raise HTTPException(502,'GitHub authorization could not be verified; sign in again') from None
+        raw_session=secrets.token_urlsafe(32)
+        with db.session() as s:
+            # Refuse to take ownership of an installation already mapped to another
+            # user. The private beta does not support organizational installations.
+            for iid in grants:
+                row=s.get(Installation,iid)
+                if row and row.user_id!=uid:
+                    raise HTTPException(403,'Installation is not owned by this account')
+            user=s.get(User,uid)
+            if user:user.github_login=login
+            else:s.add(User(id=uid,github_login=login))
+            prior_repos={r.id:r for r in s.scalars(select(ConnectedRepo).where(ConnectedRepo.user_id==uid)).all()}
+            verified_ids=set()
+            for iid,(account_login,repos) in grants.items():
+                row=s.get(Installation,iid)
+                if not row:s.add(Installation(id=iid,user_id=uid,account_login=account_login))
+                else:row.account_login=account_login
+                for full,private in repos:
+                    rid=f'{uid}:{full}';verified_ids.add(rid)
+                    old=prior_repos.get(rid)
+                    if old:old.installation_id=iid;old.private=private
+                    else:s.add(ConnectedRepo(id=rid,user_id=uid,installation_id=iid,full_name=full,private=private))
+            for rid,old in prior_repos.items():
+                if rid not in verified_ids:s.delete(old)
+            for old in s.scalars(select(Installation).where(Installation.user_id==uid)).all():
+                if old.id not in grants:s.delete(old)
+            s.execute(delete(GitHubSession).where(GitHubSession.user_id==uid))
+            s.execute(delete(GitHubSession).where(GitHubSession.expires_at<=now))
+            s.add(GitHubSession(digest=digest(raw_session),user_id=uid,expires_at=now+session_ttl))
             s.commit()
         audit(login,'auth.github_login')
-        res=RedirectResponse(settings.frontend_url+'/#repositories')
-        res.set_cookie('sg_session',session_token(settings.session_secret,uid,login),httponly=True,secure=True,samesite='lax',max_age=7*86400)
+        res=RedirectResponse(settings.frontend_url+'/#connect-github')
+        clear_cookie(res,state_cookie);cookie(res,session_cookie,raw_session,session_ttl)
         return res
+
     @app.get('/api/auth/me')
     def me(req:Request):
         u=current_user(req)
         return {'signed_in':bool(u),'login':u['login'] if u else None,
-                'github_app_configured':gh.configured,'install_url':gh.install_url() or None}
+                'github_app_configured':gh.configured,'install_url':gh.install_url() if u else None,
+                'scope':'owner_preview','analysis_enabled':False}
     @app.post('/api/auth/logout')
-    def logout():
-        res=JSONResponse({'ok':True});res.delete_cookie('sg_session');return res
+    def logout(req:Request):
+        require_origin(req)
+        raw=req.cookies.get(session_cookie,'')
+        if raw and len(raw)<=128:
+            with db.session() as s:s.execute(delete(GitHubSession).where(GitHubSession.digest==digest(raw)));s.commit()
+        res=JSONResponse({'ok':True});clear_cookie(res,session_cookie);return res
     @app.get('/api/github/install-url')
     def install_url(req:Request):
         require_user(req)
-        if not gh.install_url():raise HTTPException(503,'GITHUB_APP_SLUG not configured')
         return {'install_url':gh.install_url()}
     @app.post('/api/github/sync')
     def sync(req:Request):
-        """After installation, user re-authenticates via OAuth token exchange is
-        not stored; sync uses installation records created by webhook + App API."""
-        u=require_user(req)
-        with db.session() as s:
-            insts=s.scalars(select(Installation).where(Installation.user_id==u['uid'])).all()
-            if not insts:raise HTTPException(409,'No GitHub App installation linked yet. Install the app, then retry.')
-            total=0
-            for inst in insts:
-                for r in gh.installation_repos(inst.id):
-                    rid=f"{u['uid']}:{r['full_name']}"
-                    row=s.get(ConnectedRepo,rid)
-                    if not row:s.add(ConnectedRepo(id=rid,user_id=u['uid'],installation_id=inst.id,full_name=r['full_name'],private=int(r['private'])));total+=1
-            s.commit()
-        audit(u['login'],'github.sync',{'new_repositories':total})
-        return {'repositories':user_repos(u['uid']),'new':total}
+        require_origin(req);require_user(req)
+        # Never use the installation token to bypass the user's current grant.
+        return {'reauthorize':True,'url':'/api/auth/github/start'}
     @app.get('/api/github/repositories')
     def my_repos(req:Request,q:str=''):
         u=require_user(req);rows=user_repos(u['uid'])
         return [r for r in rows if q.lower() in r['full_name']] if q else rows
     @app.post('/api/github/repositories/{owner}/{name}/disconnect')
     def disconnect(req:Request,owner:str,name:str):
-        u=require_user(req);rid=f"{u['uid']}:{owner.lower()}/{name.lower()}"
+        require_origin(req);u=require_user(req);rid=f"{u['uid']}:{owner.lower()}/{name.lower()}"
         with db.session() as s:
             row=s.get(ConnectedRepo,rid)
-            if not row:raise HTTPException(404,'Repository not connected for this user')
-            s.delete(row);s.commit()
+            if not row or row.user_id!=u['uid'] or not row.monitored:raise HTTPException(404,'Repository not connected for this user')
+            # Preserve an explicit disconnect across re-authorization.
+            row.monitored=0;s.commit()
         audit(u['login'],'github.disconnect',{'repository':f'{owner}/{name}'})
         return {'ok':True}
+
+    @app.post('/api/github/app/webhook',status_code=202)
+    async def app_webhook(req:Request,x_hub_signature_256:str=Header(default=''),x_github_event:str=Header(default='')):
+        if not gh.configured:raise HTTPException(503,'GitHub App owner preview is not configured')
+        body=await req.body()
+        if len(body)>600000:raise HTTPException(413,'Webhook payload too large')
+        if not verify_signature(settings.github_app_webhook_secret,body,x_hub_signature_256):
+            raise HTTPException(403,'Invalid webhook signature')
+        if x_github_event=='ping':return {'accepted':True,'ping':True}
+        if x_github_event not in ('installation','installation_repositories'):
+            # Existing PAT analysis remains operator-only. Do not send App
+            # project content into unscoped memory, logs or analysis.
+            return {'accepted':True,'ignored':True,'reason':'Owner preview: analysis not enabled'}
+        try:
+            p=json.loads(body)
+            inst=p['installation'];account=inst['account'];iid=str(inst['id']);action=p['action']
+            if not iid.isdigit() or not isinstance(account,dict) or not isinstance(action,str):raise ValueError
+            removed_rows=p.get('repositories_removed',[])
+            if not isinstance(removed_rows,list):raise ValueError
+        except (ValueError,TypeError,KeyError):
+            raise HTTPException(400,'Invalid installation event') from None
+        if str(account.get('id'))!=settings.github_app_owner_id or account.get('type')!='User':
+            return {'accepted':True,'ignored':True}
+        removed={str(r.get('full_name','')).lower() for r in removed_rows if isinstance(r,dict)}
+        with db.session() as s:
+            row=s.get(Installation,iid)
+            if row and row.user_id==settings.github_app_owner_id:
+                scope=(ConnectedRepo.user_id==row.user_id,ConnectedRepo.installation_id==iid)
+                if action in ('deleted','suspend'):
+                    s.execute(delete(ConnectedRepo).where(*scope));s.delete(row)
+                    s.execute(delete(GitHubSession).where(GitHubSession.user_id==settings.github_app_owner_id))
+                elif action=='removed' and removed:
+                    s.execute(delete(ConnectedRepo).where(*scope,ConnectedRepo.full_name.in_(removed)))
+                # New installations / additions never grant access; require OAuth.
+                s.commit()
+        return {'accepted':True}
+
     @app.post('/api/risk/assess',dependencies=auth)
     def risk(req:RiskRequest):
         return assess_risk([c.model_dump() for c in req.changes],req.notes,req.test_output)

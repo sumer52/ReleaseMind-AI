@@ -17,6 +17,9 @@ jobs:
       - run: python scripts/benchmark.py
   frontend:
     runs-on: ubuntu-latest
+    env:
+      # Non-secret fixture credential; server listens on loopback only.
+      SHIPGUARD_TEST_TOKEN: ci-local-operator-fixture-only-20270101
     defaults:
       run:
         working-directory: frontend
@@ -39,6 +42,8 @@ jobs:
         working-directory: .
         env:
           APP_MODE: demo
+          APP_ACCESS_TOKEN: ${{ env.SHIPGUARD_TEST_TOKEN }}
+          GITHUB_APP_ENABLED: 'false'
           DATABASE_URL: sqlite:////tmp/shipguard-ci-browser.db
           ENABLE_CONTROLLED_DEMO: 'true'
         run: |
@@ -48,6 +53,10 @@ jobs:
       - name: Playwright responsive and axe-core checks
         working-directory: .
         run: python scripts/browser_audit.py
+      - name: GitHub onboarding fixture checks
+        if: always()
+        working-directory: .
+        run: python scripts/github_onboarding_browser.py
       - name: Lighthouse production build
         if: always()
         run: |

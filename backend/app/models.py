@@ -107,3 +107,15 @@ class AuditLog(Base):
     action:Mapped[str]=mapped_column(String(120),index=True)
     detail:Mapped[dict]=mapped_column(JSON,default=dict)
     created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now)
+
+# Separate tables avoid modifying legacy production rows during rollout.
+class OAuthState(Base):
+    __tablename__='github_oauth_states'
+    digest:Mapped[str]=mapped_column(String(64),primary_key=True)
+    expires_at:Mapped[int]=mapped_column(Integer,index=True)
+
+class GitHubSession(Base):
+    __tablename__='github_oauth_sessions'
+    digest:Mapped[str]=mapped_column(String(64),primary_key=True)
+    user_id:Mapped[str]=mapped_column(String(60),index=True)
+    expires_at:Mapped[int]=mapped_column(Integer,index=True)

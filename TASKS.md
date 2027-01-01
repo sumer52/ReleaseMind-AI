@@ -42,3 +42,9 @@
 
 
 - [x] GitHub App/OAuth + risk/readiness/rollback/metrics/troubleshoot + deployment sync (PR #6, backend 47 passed)
+
+## GitHub App hardening candidate (2027-01-01)
+- [x] Separate owner-only feature gate, browser-bound one-time OAuth state, revocable hashed sessions, exact Origin checks, verified user grant discovery, private personal account isolation, and separate revocation webhook.
+- [x] Standalone GitHub App preview page; preserve legacy operator auth. No app code analysis until tenant-scoped workflows are implemented and tested.
+- [ ] Provision isolated HTTPS staging + private GitHub App using secure owner entry, verify real installation and revocation (no production credentials).
+- [ ] Public multi-user access, tenant-scoped analysis/CI/memory, durable storage and revocation freshness gates; obtain separate approval before promotion.
