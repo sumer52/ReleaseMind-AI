@@ -4,7 +4,7 @@ import '@fontsource-variable/space-grotesk';
 import './styles.css';
 import './workspace.css';
 import './landing.css';
-import './motion.css';
+import './motion.css';import './dashboard.css';
 import Landing from './Landing.jsx';
 const Workspace=lazy(()=>import('./Workspace.jsx'));
 const readPage=()=>location.hash.slice(1).split('/')[0]||'landing';

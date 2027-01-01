@@ -1,0 +1,28 @@
+/* Reference dashboard: aurora, sidebar, topbar, cards */
+.shell{background:radial-gradient(900px 500px at 85% -10%,#1450a066,transparent 60%),radial-gradient(700px 420px at 55% 110%,#0f766e55,transparent 60%),#070d18}
+.sidebar{background:linear-gradient(180deg,#0a1322,#08101d);border-right:1px solid #1e2c42}
+.sidebar nav button.active{background:linear-gradient(90deg,#1d4ed8,#0ea5a4);color:#fff;border-radius:10px}
+.connectcard{margin:18px 12px;padding:14px;border:1px dashed #33506e;border-radius:14px;display:grid;gap:6px}
+.connectcard small{color:#93a7bd}.connectcard button{margin-top:8px;padding:10px;border:1px solid #33506e;border-radius:10px;background:#0d1a2c;color:#e6f0fa}
+.myworkspace{display:flex;gap:10px;align-items:center;margin:0 12px 12px}.myworkspace>span{width:38px;height:38px;border-radius:50%;background:#1d4ed8;display:grid;place-items:center;font-weight:700}.myworkspace small{display:block;color:#93a7bd}
+.topbar{gap:14px}.topsearch{flex:1;max-width:560px;display:flex;gap:10px;align-items:center;padding:11px 14px;border:1px solid #263a55;border-radius:12px;background:#0c1728;color:#8fa6bd;text-align:left}
+.topsearch kbd{margin-left:auto;border:1px solid #33506e;border-radius:6px;padding:2px 7px}
+.envpill{border:1px solid #263a55;border-radius:10px;padding:9px 12px}.envpill i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#34d399;margin-right:8px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#2563eb;display:grid;place-items:center;font-weight:700}
+.dash-head{display:flex;justify-content:space-between;gap:18px;align-items:start;flex-wrap:wrap}
+.dash-head h1{font-size:28px;margin:0}.dash-head p{color:#a9bdd1}
+.dash-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.lastupd{color:#93a7bd;font-size:13px}
+.dash-grid{display:grid;grid-template-columns:1fr 1.35fr;gap:18px;margin:18px 0}
+.dash-card{border-radius:18px;background:linear-gradient(160deg,#0e1b2e,#0a1424);border:1px solid #223650;min-height:340px}
+.nodata{border:1px solid #2b425f;border-radius:999px;padding:5px 11px;color:#a9bdd1;font-size:13px;white-space:nowrap}
+.dash-empty{display:grid;justify-items:center;text-align:center;gap:10px;padding:28px 18px;color:#a9bdd1}
+.dash-empty h3{color:#f2f7fc;margin:4px 0}.dash-empty.dashed{border:1px dashed #2b425f;border-radius:16px;margin:14px 0}
+.shieldring{width:110px;height:110px;border-radius:50%;border:1px solid #2dd4bf66;display:grid;place-items:center;font-size:44px;background:radial-gradient(circle,#134e4a66,transparent 70%)}
+.shieldring.score{font-size:34px;font-weight:800}.warnring{border-color:#f59e0b66;background:radial-gradient(circle,#7c2d1266,transparent 70%)}
+.charticon{font-size:40px;color:#7dd3fc}
+.legend{display:flex;gap:20px;flex-wrap:wrap;color:#a9bdd1;border-top:1px solid #1e2c42;padding-top:14px}.legend .range{margin-left:auto;border:1px solid #2b425f;border-radius:10px;padding:7px 11px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}.dot.blue{background:#3b82f6}.dot.mint{background:#34d399}.dot.grey{background:#94a3b8}
+.activitylist{display:grid;gap:18px;padding:16px 4px}.activitylist>div{display:flex;gap:14px;align-items:start}.activitylist i{width:14px;height:14px;border-radius:50%;border:2px solid #64748b;margin-top:4px;flex:none}
+.activitylist small{display:block;color:#93a7bd;margin-top:3px}.activitylist .pill{margin-left:auto}
+@media(max-width:1000px){.dash-grid{grid-template-columns:1fr}.topsearch{display:none}.envpill{display:none}}
+@media(prefers-reduced-motion:reduce){.dash-card{transition:none}}
