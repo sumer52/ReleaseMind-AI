@@ -80,3 +80,33 @@ nav button.active::before{transform:scaleY(1)}
  .btn:hover,.iconbtn:hover,nav button:hover,.pipe-node:hover,.hero-preview:hover,.pill:hover{transform:none}
  .landing-nav a::after,nav button::before{transition:none}
 }
+
+/* Reference-adapted layer: ShopSmart spring press + skeleton handoff,
+   SmartPYQ intro/nav pill, portfolio IO-reveal + paused infinite motion. */
+:root{--sg-spring:cubic-bezier(.22,1.36,.36,1);--sg-ease:cubic-bezier(.22,1,.36,1)}
+@keyframes sg-intro{from{opacity:0;transform:translateY(14px) scale(.995)}to{opacity:1;transform:none}}
+.landing-hero .hero-copy>*{animation:sg-intro .7s var(--sg-ease) both}
+.landing-hero .hero-copy>*:nth-child(2){animation-delay:.07s}.landing-hero .hero-copy>*:nth-child(3){animation-delay:.14s}
+.landing-hero .hero-copy>*:nth-child(4){animation-delay:.21s}.landing-hero .hero-copy>*:nth-child(5){animation-delay:.28s}
+.hero-preview{animation:sg-intro .85s var(--sg-ease) .18s both}
+html.sg-reveal .landing-section .panel,html.sg-reveal .how-steps li,html.sg-reveal .pipe-node,html.sg-reveal .content .panel{opacity:0;transform:translateY(18px)}
+html.sg-reveal .sg-in{opacity:1!important;transform:none!important;transition:opacity .6s var(--sg-ease),transform .6s var(--sg-ease)}
+html.sg-reveal .landing-features .panel:nth-child(2).sg-in{transition-delay:.06s}
+html.sg-reveal .landing-features .panel:nth-child(3).sg-in{transition-delay:.12s}
+html.sg-reveal .landing-features .panel:nth-child(4).sg-in{transition-delay:.18s}
+html.sg-reveal .landing-features .panel:nth-child(5).sg-in{transition-delay:.24s}
+html.sg-reveal .landing-features .panel:nth-child(6).sg-in{transition-delay:.3s}
+.btn:active:not(:disabled),.iconbtn:active{transition-timing-function:var(--sg-spring)}
+nav button.active{background:linear-gradient(90deg,rgba(37,131,216,.28),rgba(66,215,181,.12));box-shadow:inset 0 0 0 1px rgba(117,185,255,.35)}
+.preview-skeleton i{position:relative;overflow:hidden}
+.preview-skeleton i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.16) 50%,transparent 70%);transform:translateX(-120%);animation:sg-shimmer 1.6s ease-in-out infinite}
+@keyframes sg-shimmer{to{transform:translateX(120%)}}
+.workspace-loading{animation:sg-intro .45s var(--sg-ease) both}
+.content{animation:sg-intro .4s var(--sg-ease) both}
+.stats .stat strong{font-variant-numeric:tabular-nums}
+.panel:hover{border-color:rgba(117,185,255,.4);box-shadow:0 16px 40px rgba(0,0,0,.32)}
+@media(prefers-reduced-motion:reduce){
+ .landing-hero .hero-copy>*,.hero-preview,.content,.workspace-loading{animation:none!important}
+ html.sg-reveal .landing-section .panel,html.sg-reveal .how-steps li,html.sg-reveal .pipe-node,html.sg-reveal .content .panel{opacity:1;transform:none}
+ .preview-skeleton i::after{animation:none;display:none}
+}
