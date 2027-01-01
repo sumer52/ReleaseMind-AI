@@ -49,6 +49,23 @@ def main():
         page.get_by_role('button',name='Open navigation').click()
         page.keyboard.press('Escape')
         assert page.get_by_role('button',name='Open navigation').get_attribute('aria-expanded')=='false'
+        # Network failure must stay actionable across navigation, and a 401 must unlock access.
+        page.set_viewport_size({'width':1440,'height':900})
+        page.route('**/api/status',lambda route:route.abort())
+        page.goto(BASE+'/#advisor')
+        page.get_by_role('heading',name='Workspace connection unavailable').wait_for()
+        assert page.get_by_role('button',name='Retry connection').is_visible()
+        assert page.evaluate("document.querySelector('.sidebar').scrollWidth <= document.querySelector('.sidebar').clientWidth + 1")
+        page.get_by_role('button',name='Repositories',exact=True).click()
+        page.get_by_role('heading',name='Workspace connection unavailable').wait_for()
+        page.unroute('**/api/status')
+        page.route('**/api/status',lambda route:route.fulfill(status=401,content_type='application/json',body='{"detail":"Dashboard access token required"}'))
+        page.reload()
+        page.get_by_role('heading',name='Access your workspace').wait_for()
+        assert page.get_by_label('Access token').is_visible()
+        page.unroute('**/api/status')
+        page.reload()
+        page.locator('main .pagehead h1').wait_for()
         audits=[]
         for width in [390,1440]:
             page.set_viewport_size({'width':width,'height':900})
