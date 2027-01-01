@@ -57,7 +57,7 @@ export default function Landing({go,status}){
      <div className="hero-kicker"><BrainCircuit size={17}/> Deployment intelligence for engineering teams</div>
      <h1>Ship smarter.<br/><span>Release safer.</span></h1>
      <p>Connect code changes, operational memory and verified CI/CD outcomes to identify repeat risks before your next release.</p>
-     <div className="resultline"><Button onClick={()=>go('overview')}>Open dashboard <ArrowRight size={18}/></Button><Button secondary onClick={()=>go('advisor')}>Open Release Advisor <MessageSquare size={18}/></Button></div>
+     <div className="resultline"><Button onClick={()=>go('overview')}>Open dashboard <ArrowRight size={18}/></Button><Button secondary onClick={()=>go('advisor')}>Open Release Advisor <MessageSquare size={18}/></Button><Button secondary onClick={()=>go('connect-github')}>Connect GitHub (owner preview)</Button></div>
      <ul className="hero-points">
       <li><CheckCircle2 size={16}/>Evidence-linked risk findings</li>
       <li><CheckCircle2 size={16}/>Memory of verified failures</li>

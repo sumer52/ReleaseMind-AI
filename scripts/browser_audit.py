@@ -21,12 +21,12 @@ def main():
         seed = context.request.post(BASE+'/api/analyze', data={'title':'Browser smoke test','repository':'demo/releasemind','environment':'staging','notes':'migration change'})
         assert seed.ok, seed.text()
         report_id = seed.json()['id']
-        routes = ['landing','login','overview','repositories','repository/'+quote('demo/releasemind',safe=''),'advisor','analyze','workflows','report/'+report_id,'lab','memory','benchmark','settings']
+        routes = ['landing','login','connect-github','overview','repositories','repository/'+quote('demo/releasemind',safe=''),'advisor','analyze','workflows','report/'+report_id,'lab','memory','benchmark','settings']
         for width in WIDTHS:
             page.set_viewport_size({'width':width,'height':900})
             for route in routes:
                 page.goto(BASE+'/#'+route)
-                if route not in ('landing','login'):
+                if route not in ('landing','login','connect-github'):
                     page.locator('main .pagehead h1').wait_for()
                 else:
                     page.locator('h1').wait_for()
@@ -52,7 +52,7 @@ def main():
         audits=[]
         for width in [390,1440]:
             page.set_viewport_size({'width':width,'height':900})
-            for route in ['landing','overview','advisor','analyze','settings']:
+            for route in ['landing','connect-github','overview','advisor','analyze','settings']:
                 page.goto(BASE+'/#'+route)
                 page.locator('h1').wait_for()
                 page.add_script_tag(path=str(AXE))

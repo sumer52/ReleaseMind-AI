@@ -1,6 +1,7 @@
 """GitHub App + OAuth. Tokens stay server-side; installation tokens are
 short-lived and minted per use, never stored or sent to the frontend."""
 import base64,hashlib,hmac,json,time
+from urllib.parse import urlencode
 import httpx
 from .integrations import IntegrationError,safe_request
 
@@ -13,7 +14,8 @@ def verify_state(secret,state,max_age=900):
         body,sig=state.split('.',1)
         if not hmac.compare_digest(sig,_b64(hmac.new(secret.encode(),body.encode(),hashlib.sha256).digest())):return None
         payload=json.loads(base64.urlsafe_b64decode(body+'='*(-len(body)%4)))
-        if time.time()-payload.get('iat',0)>max_age:return None
+        age=time.time()-payload.get('iat',0)
+        if not 0<=age<=max_age:return None
         return payload
     except Exception:return None
 def session_token(secret,user_id,login):
@@ -25,10 +27,14 @@ class GitHubApp:
     def __init__(self,settings,transport=None):
         self.s=settings;self.transport=transport
     @property
-    def configured(self):return bool(self.s.github_app_id and self.s.github_client_id and self.s.github_client_secret and self.s.github_private_key)
+    def configured(self):
+        return bool(self.s.github_app_enabled and self.s.github_app_owner_id and
+                    self.s.github_app_id and self.s.github_client_id and
+                    self.s.github_client_secret and self.s.github_private_key and
+                    self.s.github_app_slug and self.s.session_secret and self.s.github_app_webhook_secret)
     def oauth_url(self,state):
-        return ('https://github.com/login/oauth/authorize?client_id='+self.s.github_client_id+
-                '&redirect_uri='+self.s.backend_url+'/api/auth/github/callback&state='+state)
+        return 'https://github.com/login/oauth/authorize?'+urlencode({
+            'client_id':self.s.github_client_id,'redirect_uri':self.s.github_callback_url,'state':state})
     def install_url(self):
         return f'https://github.com/apps/{self.s.github_app_slug}/installations/new' if self.s.github_app_slug else ''
     def _client(self,token=None):
@@ -38,14 +44,30 @@ class GitHubApp:
     def exchange_code(self,code):
         with httpx.Client(timeout=20,transport=self.transport) as c:
             data=safe_request(c,'POST','https://github.com/login/oauth/access_token',
-                json={'client_id':self.s.github_client_id,'client_secret':self.s.github_client_secret,'code':code},
+                json={'client_id':self.s.github_client_id,'client_secret':self.s.github_client_secret,'code':code,'redirect_uri':self.s.github_callback_url},
                 headers={'Accept':'application/json'})
         if not data.get('access_token'):raise IntegrationError('GitHub OAuth exchange failed')
         return data['access_token']
     def user(self,token):return safe_request(self._client(token),'GET','/user')
+    def _user_pages(self,token,path,key):
+        # Never replace a verified grant set with a partial API response.
+        results=[]
+        with self._client(token) as c:
+            for page in range(1,101):
+                data=safe_request(c,'GET',path,params={'per_page':100,'page':page})
+                if not isinstance(data,dict) or not isinstance(data.get(key),list):
+                    raise IntegrationError('GitHub authorization list unavailable')
+                rows=data[key];results.extend(rows)
+                if len(rows)<100:
+                    if isinstance(data.get('total_count'),int) and len(results)!=data['total_count']:
+                        raise IntegrationError('GitHub authorization list changed; retry sign-in')
+                    return results
+        raise IntegrationError('GitHub authorization list exceeds safe limit')
     def user_installations(self,token):
-        data=safe_request(self._client(token),'GET','/user/installations')
-        return data.get('installations',[]) if isinstance(data,dict) else []
+        return self._user_pages(token,'/user/installations','installations')
+    def user_installation_repositories(self,token,installation_id):
+        # A user access token is scoped to BOTH the user and the app.
+        return self._user_pages(token,f'/user/installations/{int(installation_id)}/repositories','repositories')
     def app_jwt(self):
         try:
             from cryptography.hazmat.primitives import hashes,serialization

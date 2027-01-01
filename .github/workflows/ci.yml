@@ -47,7 +47,9 @@ jobs:
           cat /tmp/shipguard-ci.log; exit 1
       - name: Playwright responsive and axe-core checks
         working-directory: .
-        run: python scripts/browser_audit.py
+        run: |
+          python scripts/browser_audit.py
+          python scripts/github_onboarding_browser.py
       - name: Lighthouse production build
         if: always()
         run: |
