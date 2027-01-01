@@ -53,6 +53,7 @@ def main():
         page.set_viewport_size({'width':1440,'height':900})
         page.route('**/api/status',lambda route:route.abort())
         page.goto(BASE+'/#advisor')
+        page.reload()
         page.get_by_role('heading',name='Workspace connection unavailable').wait_for()
         assert page.get_by_role('button',name='Retry connection').is_visible()
         assert page.evaluate("document.querySelector('.sidebar').scrollWidth <= document.querySelector('.sidebar').clientWidth + 1")
