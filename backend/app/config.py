@@ -38,6 +38,8 @@ class Settings:
     github_client_secret: str = field(default_factory=lambda:read('GITHUB_CLIENT_SECRET'))
     github_private_key: str = field(default_factory=lambda:read('GITHUB_APP_PRIVATE_KEY').replace('\\n','\n'))
     session_secret: str = field(default_factory=lambda:read('SESSION_SECRET'))
+    github_app_webhook_secret: str = field(default_factory=lambda:read('GITHUB_APP_WEBHOOK_SECRET'))
+    github_allowed_logins: tuple[str,...] = field(default_factory=lambda:tuple(x.strip().lower() for x in read('GITHUB_APP_ALLOWED_LOGINS').split(',') if x.strip()))
     frontend_url: str = field(default_factory=lambda:read('FRONTEND_URL','https://shipguard-ai-sumer.vercel.app').rstrip('/'))
     backend_url: str = field(default_factory=lambda:read('BACKEND_URL','https://releasemind-ai-api.onrender.com').rstrip('/'))
     vercel_token: str = field(default_factory=lambda:read('VERCEL_TOKEN'))
@@ -60,6 +62,13 @@ class Settings:
             if self.outcome_webhook_secret and (len(self.outcome_webhook_secret)<24 or self.outcome_webhook_secret==self.webhook_secret):raise ValueError('Optional outcome webhook secret must be distinct and >= 24 characters')
             if '*' in self.cors: raise ValueError('Set explicit CORS origins')
 
+    @property
+    def github_app_configured(self):
+        secrets=[self.session_secret,self.github_client_secret]
+        return bool(self.github_app_id.isdigit() and self.github_app_slug and self.github_client_id
+            and self.github_client_secret and 'PRIVATE KEY' in self.github_private_key
+            and len(self.session_secret)>=32 and len(set(secrets))==len(secrets)
+            and self.session_secret not in (self.access_token,self.webhook_secret,self.github_app_webhook_secret))
     @property
     def authorized_repos(self):
         return tuple(dict.fromkeys((*self.repos,'demo/releasemind'))) if self.controlled_demo else self.repos

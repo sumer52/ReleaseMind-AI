@@ -32,7 +32,7 @@ def make_app(settings=None,db=None,engine=None,github=None):
             s.execute(update(Event).where(Event.state=='processing').values(state='failed',error='Interrupted by restart; retry explicitly.'));s.commit()
         yield
     app=FastAPI(title='ShipGuard AI',version='1.0.0',description='Advisory deployment risk analysis and verified experience retention',lifespan=lifespan,docs_url='/docs' if settings.mode=='demo' else None,redoc_url=None,openapi_url='/openapi.json' if settings.mode=='demo' else None)
-    if settings.cors:app.add_middleware(CORSMiddleware,allow_origins=list(settings.cors),allow_methods=['GET','POST'],allow_headers=['Authorization','Content-Type'])
+    if settings.cors:app.add_middleware(CORSMiddleware,allow_origins=list(settings.cors),allow_methods=['GET','POST'],allow_headers=['Authorization','Content-Type','X-ShipGuard-Request'],allow_credentials=True)
     attempts=defaultdict(deque)
     @app.middleware('http')
     async def guard(req,call_next):
@@ -40,7 +40,7 @@ def make_app(settings=None,db=None,engine=None,github=None):
         key=(req.client.host if req.client else 'unknown',req.url.path)
         now=time.monotonic();q=attempts[key]
         while q and q[0]<now-60:q.popleft()
-        expensive=req.method=='POST' and req.url.path.startswith(('/api/analyze','/api/advisor','/api/reflect','/api/dataset','/api/demo'))
+        expensive=req.method=='POST' and req.url.path.startswith(('/api/analyze','/api/advisor','/api/reflect','/api/dataset','/api/demo','/api/auth','/api/github/sync','/api/risk','/api/troubleshoot'))
         if expensive and len(q)>=20:
             return JSONResponse(status_code=429,content={'detail':'Too many requests. Wait a minute and retry.'},headers={'Retry-After':'60'})
         if expensive:q.append(now)

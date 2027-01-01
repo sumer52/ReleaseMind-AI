@@ -88,6 +88,18 @@ class ConnectedRepo(Base):
     private:Mapped[int]=mapped_column(Integer,default=0)
     monitored:Mapped[int]=mapped_column(Integer,default=1)
     created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now)
+class UserInstallation(Base):
+    __tablename__='user_installations'
+    user_id:Mapped[str]=mapped_column(String(60),primary_key=True,index=True)
+    installation_id:Mapped[str]=mapped_column(String(60),primary_key=True,index=True)
+    created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now)
+class AuthSession(Base):
+    __tablename__='auth_sessions'
+    id:Mapped[str]=mapped_column(String(64),primary_key=True)  # sha256 of session token, never the token
+    user_id:Mapped[str]=mapped_column(String(60),index=True)
+    expires_at:Mapped[datetime]=mapped_column(DateTime(timezone=True))
+    revoked:Mapped[int]=mapped_column(Integer,default=0)
+    created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now)
 class Deployment(Base):
     __tablename__='deployments'
     id:Mapped[str]=mapped_column(String(400),primary_key=True)
