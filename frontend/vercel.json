@@ -38,5 +38,15 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://releasemind-ai-api.onrender.com/api/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://releasemind-ai-api.onrender.com/health"
+    }
   ]
 }
