@@ -1,4 +1,4 @@
-import React from 'react';
+import React,{useEffect,useState} from 'react';
 import {GitCommitHorizontal,ScanLine,BrainCircuit,Activity,CheckCircle2,Database,ChevronRight,ArrowRight,MessageSquare,GitBranch,ShieldCheck,GitPullRequest,CircleAlert,History,LockKeyhole,Gauge,FileSearch,Workflow} from 'lucide-react';
 import brandMark from './assets/shipguard.svg';
 function Card({children,className=''}){return <section className={'panel '+className}>{children}</section>}
@@ -43,8 +43,10 @@ const FEATURES=[
  [LockKeyhole,'Operator-controlled','Execution stays behind workspace access. The public preview shows cases, never secrets.'],
 ];
 export default function Landing({go,status}){
+ const [scrolled,setScrolled]=useState(false);
+ useEffect(()=>{const on=()=>setScrolled(window.scrollY>24);on();window.addEventListener('scroll',on,{passive:true});return()=>window.removeEventListener('scroll',on)},[]);
  return <div className="landing">
-  <header className="landing-header">
+  <header className={"landing-header"+(scrolled?" scrolled":"")}>
    <button className="brand landing-brand" onClick={()=>go('landing')}><img className="brandmark" src={brandMark} width="40" height="40" alt=""/><div>ShipGuard<span> AI</span><small>Deployment intelligence</small></div></button>
    <nav className="landing-nav" aria-label="Landing"><a href="#features">Features</a><a href="#pipeline">Pipeline</a><a href="#how">How it works</a></nav>
    <div className="landing-actions"><Button secondary onClick={()=>go('login')}>Workspace access</Button><Button onClick={()=>go('overview')}>Open dashboard <ArrowRight size={17}/></Button></div>
