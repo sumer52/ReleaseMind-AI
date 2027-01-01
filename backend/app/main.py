@@ -18,6 +18,7 @@ from .security import verify_signature,sanitize
 from .demo import execute_demo,CASES
 from .webhooks import event_details,process_event
 from .advisor import AdvisorRequest,AdvisorResponse,advise
+from .platform import register as register_platform
 
 MAX_BODY=600_000
 
@@ -68,7 +69,7 @@ def make_app(settings=None,db=None,engine=None,github=None):
     @app.get('/api/status',dependencies=auth)
     def status():
         path=ROOT/'data/historical_memory/cicd_train_candidates.csv'
-        return {'mode':settings.mode,'advisory_only':True,'controlled_demo':settings.controlled_demo,'providers':{'hindsight':{'configured':bool(settings.hindsight_key),'active':False,'verification':'not tested in this status check'},'groq':{'configured':bool(settings.groq_key),'active':False,'model':settings.groq_model,'verification':'not tested in this status check'},'github':{'configured':bool(settings.github_token and settings.webhook_secret),'active':False,'verification':'not tested in this status check'},'database':{'type':'sqlite' if settings.database_url.startswith('sqlite') else 'postgresql','active':True}},'repos':list(settings.authorized_repos),'dataset_available':path.exists() or Path(str(path)+'.gz').exists()}
+        return {'mode':settings.mode,'advisory_only':True,'controlled_demo':settings.controlled_demo,'providers':{'hindsight':{'configured':bool(settings.hindsight_key),'active':False,'verification':'not tested in this status check'},'groq':{'configured':bool(settings.groq_key),'active':False,'model':settings.groq_model,'verification':'not tested in this status check'},'github_app':{'configured':bool(settings.github_app_id and settings.github_client_id and settings.github_private_key),'active':False,'verification':'not tested in this status check'},'vercel':{'configured':bool(settings.vercel_token),'active':False,'verification':'not tested in this status check'},'render':{'configured':bool(settings.render_token),'active':False,'verification':'not tested in this status check'},'github':{'configured':bool(settings.github_token and settings.webhook_secret),'active':False,'verification':'not tested in this status check'},'database':{'type':'sqlite' if settings.database_url.startswith('sqlite') else 'postgresql','active':True}},'repos':list(settings.authorized_repos),'dataset_available':path.exists() or Path(str(path)+'.gz').exists()}
     @app.get('/api/dashboard',dependencies=auth)
     def dashboard():
         with db.session() as s:
@@ -189,13 +190,14 @@ def make_app(settings=None,db=None,engine=None,github=None):
             if not isinstance(payload,dict):raise ValueError()
             repo,d=event_details(x_github_event,payload)
         except (ValueError,TypeError,AttributeError):raise HTTPException(400,'Invalid event payload')
-        repo_allowed(repo)
+        if x_github_event not in ('installation','installation_repositories'):repo_allowed(repo)
         if d is None:return {'accepted':True,'ignored':True}
         with db.session() as s:
             try:s.add(Event(id=x_github_delivery,repository=repo,kind=x_github_event,state='queued',details=sanitize(d)));s.commit()
             except IntegrityError:s.rollback();return {'accepted':True,'duplicate':True}
         bg.add_task(process_event,db,settings,github,engine,x_github_delivery)
         return {'accepted':True,'delivery':x_github_delivery}
+    register_platform(app,settings,db,authorize)
     # Optional same-origin built UI for local single-process preview. API routes come first.
     dist=ROOT/'frontend/dist'
     if dist.exists():
