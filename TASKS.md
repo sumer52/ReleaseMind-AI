@@ -42,3 +42,4 @@
 
 
 - [x] GitHub App/OAuth + risk/readiness/rollback/metrics/troubleshoot + deployment sync (PR #6, backend 47 passed)
+- [x] Session/repository-access security hardening (isolated branch): typed+revocable sessions, browser-bound OAuth state, CSRF header, allowlisted GitHub App installation (public blocked), per-user installation links (no stealing), scoped deployments/metrics/risk, separate GITHUB_APP_WEBHOOK_SECRET (legacy webhook untouched); 66 backend tests passed, frontend build pass. Production merge pending approval; owner GitHub App setup still required.

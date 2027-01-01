@@ -42,8 +42,8 @@ def test_platform_endpoints(client):
     assert r['score']>0
     assert client.post('/api/readiness',json={}).json()['verdict']=='insufficient_evidence'
     assert client.get('/api/metrics').json()['success_rate'] is None
-    assert client.post('/api/rollback/approve',json={'repository':'a/b','action':'rollback','confirmed':False}).status_code==422
-    ok=client.post('/api/rollback/approve',json={'repository':'a/b','action':'rollback','confirmed':True}).json()
+    assert client.post('/api/rollback/approve',json={'repository':'demo/releasemind','action':'rollback','confirmed':False}).status_code==422
+    ok=client.post('/api/rollback/approve',json={'repository':'demo/releasemind','action':'rollback','confirmed':True}).json()
     assert ok['approved'] and not ok['executed']
     assert client.get('/api/audit').json()
 def test_user_isolation(client):

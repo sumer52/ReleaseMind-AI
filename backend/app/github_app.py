@@ -5,27 +5,37 @@ import httpx
 from .integrations import IntegrationError,safe_request
 
 def _b64(b):return base64.urlsafe_b64encode(b).rstrip(b'=').decode()
-def sign_state(secret,payload):
-    body=_b64(json.dumps(payload).encode());sig=_b64(hmac.new(secret.encode(),body.encode(),hashlib.sha256).digest())
-    return body+'.'+sig
-def verify_state(secret,state,max_age=900):
+def _sign(secret,payload):
+    body=_b64(json.dumps(payload,separators=(',',':')).encode())
+    return body+'.'+_b64(hmac.new(secret.encode(),body.encode(),hashlib.sha256).digest())
+def _verify(secret,token,typ,max_age):
+    if not secret or len(secret)<32 or not token or len(token)>4096:return None
     try:
-        body,sig=state.split('.',1)
+        body,sig=token.split('.',1)
         if not hmac.compare_digest(sig,_b64(hmac.new(secret.encode(),body.encode(),hashlib.sha256).digest())):return None
         payload=json.loads(base64.urlsafe_b64decode(body+'='*(-len(body)%4)))
-        if time.time()-payload.get('iat',0)>max_age:return None
+        now=int(time.time());iat=payload.get('iat');exp=payload.get('exp')
+        if payload.get('typ')!=typ or not isinstance(iat,int) or not isinstance(exp,int):return None
+        if iat>now+60 or exp<=now or exp-iat>max_age:return None
         return payload
     except Exception:return None
+def sign_state(secret,payload):
+    now=int(payload.get('iat') or time.time())
+    return _sign(secret,{**payload,'typ':'oauth_state','iat':now,'exp':now+900})
+def verify_state(secret,state,max_age=900):
+    return _verify(secret,state,'oauth_state',max_age)
 def session_token(secret,user_id,login):
-    return sign_state(secret,{'uid':user_id,'login':login,'iat':int(time.time())})
+    now=int(time.time())
+    return _sign(secret,{'typ':'session','uid':str(user_id),'login':str(login),'iat':now,'exp':now+7*86400})
 def read_session(secret,token):
-    return verify_state(secret,token,max_age=7*86400) if secret and token else None
-
+    p=_verify(secret,token,'session',7*86400)
+    if not p or not str(p.get('uid','')).isdigit() or not p.get('login'):return None
+    return p
 class GitHubApp:
     def __init__(self,settings,transport=None):
         self.s=settings;self.transport=transport
     @property
-    def configured(self):return bool(self.s.github_app_id and self.s.github_client_id and self.s.github_client_secret and self.s.github_private_key)
+    def configured(self):return self.s.github_app_configured
     def oauth_url(self,state):
         return ('https://github.com/login/oauth/authorize?client_id='+self.s.github_client_id+
                 '&redirect_uri='+self.s.backend_url+'/api/auth/github/callback&state='+state)
@@ -44,8 +54,13 @@ class GitHubApp:
         return data['access_token']
     def user(self,token):return safe_request(self._client(token),'GET','/user')
     def user_installations(self,token):
-        data=safe_request(self._client(token),'GET','/user/installations')
-        return data.get('installations',[]) if isinstance(data,dict) else []
+        out=[]
+        for page in range(1,11):
+            data=safe_request(self._client(token),'GET','/user/installations',params={'per_page':100,'page':page})
+            rows=data.get('installations',[]) if isinstance(data,dict) else []
+            out+=rows
+            if len(rows)<100:break
+        return out
     def app_jwt(self):
         try:
             from cryptography.hazmat.primitives import hashes,serialization
@@ -63,8 +78,13 @@ class GitHubApp:
         return data['token']  # ~1h lived; caller must not persist or expose
     def installation_repos(self,installation_id):
         token=self.installation_token(installation_id)
-        data=safe_request(self._client(token),'GET','/installation/repositories',params={'per_page':100})
-        return [{'full_name':r['full_name'].lower(),'private':bool(r.get('private')),'default_branch':r.get('default_branch','')} for r in data.get('repositories',[])]
+        out=[]
+        for page in range(1,21):
+            data=safe_request(self._client(token),'GET','/installation/repositories',params={'per_page':100,'page':page})
+            rows=data.get('repositories',[]) if isinstance(data,dict) else []
+            out+=[{'full_name':r['full_name'].lower(),'private':bool(r.get('private')),'default_branch':r.get('default_branch','')} for r in rows]
+            if len(rows)<100:break
+        return out
     def actions_runs(self,installation_id,repo):
         token=self.installation_token(installation_id)
         data=safe_request(self._client(token),'GET',f'/repos/{repo}/actions/runs',params={'per_page':30})
