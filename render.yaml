@@ -35,3 +35,26 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
+      # GitHub App (owner setup: docs/GITHUB_APP_SETUP.md). Values are entered
+      # in Render only; GITHUB_APP_WEBHOOK_SECRET is a NEW secret and must
+      # never overwrite the legacy GITHUB_WEBHOOK_SECRET above.
+      - key: GITHUB_APP_ID
+        sync: false
+      - key: GITHUB_APP_SLUG
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_APP_PRIVATE_KEY
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: GITHUB_APP_WEBHOOK_SECRET
+        sync: false
+      - key: GITHUB_APP_ALLOWED_LOGINS
+        sync: false
+      - key: FRONTEND_URL
+        value: https://shipguard-ai-sumer.vercel.app
+      - key: BACKEND_URL
+        value: https://releasemind-ai-api.onrender.com

@@ -34,7 +34,8 @@ class Engine:
     def local_recall(self,repo,env,query):
         tokens=terms(query);matches=[]
         with self.db.session() as s:
-            records=s.scalars(select(Experience).where(Experience.repository==repo,Experience.environment==env)).all()
+            # Bounded recall window: newest 500 experiences for this scope.
+            records=s.scalars(select(Experience).where(Experience.repository==repo,Experience.environment==env).order_by(desc(Experience.created_at)).limit(500)).all()
         for e in records:
             c=e.content
             descriptor=' '.join(str(c.get(k,'')) for k in ['title','trigger','root_cause','category','affected_files'])
@@ -126,9 +127,10 @@ class Engine:
         return self.sync(id) if self.hindsight else result
     def reflect(self,repo,env,q):
         if self.hindsight:return {'provider':'hindsight','text':self.hindsight.reflect(repo,env,q)}
-        with self.db.session() as s:rows=s.scalars(select(Experience).where(Experience.repository==repo,Experience.environment==env)).all()
-        counts=Counter(e.category for e in rows); verified=sum(e.source in ('developer_confirmed','controlled_test') for e in rows)
-        return {'provider':'local_demo','text':f'{len(rows)} stored experiences; {verified} developer-confirmed or controlled-test records. '+('; '.join(f'{k}: {v}' for k,v in counts.most_common(6)) or 'No history yet.')+' Review repeated categories against real CI outcomes; frequency is not causality.'}
+        with self.db.session() as s:
+            pairs=s.execute(select(Experience.category,Experience.source).where(Experience.repository==repo,Experience.environment==env)).all()
+        counts=Counter(cat for cat,_ in pairs); verified=sum(src in ('developer_confirmed','controlled_test') for _,src in pairs)
+        return {'provider':'local_demo','text':f'{len(pairs)} stored experiences; {verified} developer-confirmed or controlled-test records. '+('; '.join(f'{k}: {v}' for k,v in counts.most_common(6)) or 'No history yet.')+' Review repeated categories against real CI outcomes; frequency is not causality.'}
     def import_candidates(self,repo,env,limit):
         path=ROOT/'data/historical_memory/cicd_train_candidates.csv'
         seen=set(); selected=[]

@@ -7,7 +7,7 @@ from fastapi import FastAPI,Depends,HTTPException,Request,BackgroundTasks,Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse,FileResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import select,desc,func,update
+from sqlalchemy import select,desc,func,update,text
 from sqlalchemy.exc import IntegrityError
 from .config import Settings,ROOT
 from .models import Database,Analysis,Experience,Run,Event,record
@@ -19,6 +19,7 @@ from .demo import execute_demo,CASES
 from .webhooks import event_details,process_event
 from .advisor import AdvisorRequest,AdvisorResponse,advise
 from .platform import register as register_platform
+from .github_app import read_session
 
 MAX_BODY=600_000
 
@@ -33,19 +34,47 @@ def make_app(settings=None,db=None,engine=None,github=None):
         yield
     app=FastAPI(title='ShipGuard AI',version='1.0.0',description='Advisory deployment risk analysis and verified experience retention',lifespan=lifespan,docs_url='/docs' if settings.mode=='demo' else None,redoc_url=None,openapi_url='/openapi.json' if settings.mode=='demo' else None)
     if settings.cors:app.add_middleware(CORSMiddleware,allow_origins=list(settings.cors),allow_methods=['GET','POST'],allow_headers=['Authorization','Content-Type','X-ShipGuard-Request'],allow_credentials=True)
-    attempts=defaultdict(deque)
+    attempts=defaultdict(deque);failures=defaultdict(deque)
+    def prune(store,now):
+        # Bound limiter memory: drop expired buckets instead of growing forever
+        # with one entry per client/path ever seen.
+        if len(store)>4096:
+            for k in [k for k,v in store.items() if not v or v[-1]<now-60]:del store[k]
     @app.middleware('http')
     async def guard(req,call_next):
-        # Rate-limit auth failures and expensive AI/import/demo actions per client.
-        key=(req.client.host if req.client else 'unknown',req.url.path)
-        now=time.monotonic();q=attempts[key]
+        now=time.monotonic();prune(attempts,now);prune(failures,now)
+        client=req.client.host if req.client else 'unknown'
+        # Reject oversized bodies before JSON parsing (webhooks stream-check too).
+        if req.method=='POST' and req.url.path.startswith('/api/'):
+            length=req.headers.get('content-length','')
+            if length.isdigit() and int(length)>MAX_BODY:
+                return JSONResponse(status_code=413,content={'detail':'Request body too large.'})
+        # Only authenticated callers can trigger expensive work, so only they
+        # consume the expensive-request budget. Previously unauthenticated
+        # requests counted too, and behind the Vercel/Render proxy (shared
+        # client address) an anonymous flood could exhaust the operator's
+        # bucket and lock them out. A forged session cookie does not count:
+        # its signature must verify.
+        operator=bool(settings.access_token) and hmac.compare_digest(req.headers.get('authorization',''),'Bearer '+settings.access_token)
+        session=bool(read_session(settings.session_secret,req.cookies.get('sg_session','')))
+        authenticated=operator or session or (settings.mode=='demo' and not settings.access_token)
+        expensive=req.method=='POST' and req.url.path.startswith(('/api/analyze','/api/advisor','/api/reflect','/api/dataset','/api/demo','/api/auth/logout','/api/github/sync','/api/risk','/api/troubleshoot','/api/deployments/sync','/api/memories/','/api/events/','/api/rollback/approve'))
+        key=(client,req.url.path);q=attempts[key]
         while q and q[0]<now-60:q.popleft()
-        expensive=req.method=='POST' and req.url.path.startswith(('/api/analyze','/api/advisor','/api/reflect','/api/dataset','/api/demo','/api/auth','/api/github/sync','/api/risk','/api/troubleshoot'))
-        if expensive and len(q)>=20:
+        if expensive and authenticated and len(q)>=20:
             return JSONResponse(status_code=429,content={'detail':'Too many requests. Wait a minute and retry.'},headers={'Retry-After':'60'})
-        if expensive:q.append(now)
+        if expensive and authenticated:q.append(now)
+        # Auth-failure budget per client; a valid operator token is never
+        # blocked by other clients' failures behind the shared proxy address.
+        fq=failures[client]
+        while fq and fq[0]<now-60:fq.popleft()
+        if len(fq)>=60 and not operator and req.url.path.startswith('/api/'):
+            return JSONResponse(status_code=429,content={'detail':'Too many failed sign-in attempts. Wait a minute and retry.'},headers={'Retry-After':'60'})
         res=await call_next(req)
-        res.headers.update({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), geolocation=(), payment=()','Cache-Control':'no-store'})
+        if res.status_code==401 and not operator:fq.append(now)
+        res.headers.update({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), geolocation=(), payment=()','Cache-Control':'no-store','Strict-Transport-Security':'max-age=31536000; includeSubDomains','Cross-Origin-Opener-Policy':'same-origin'})
+        if req.url.path.startswith(('/api/','/health')):
+            res.headers['Content-Security-Policy']="default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
         return res
     @app.exception_handler(IntegrationError)
     async def provider_error(req,exc):return JSONResponse(status_code=502,content={'detail':str(exc)})
@@ -58,11 +87,18 @@ def make_app(settings=None,db=None,engine=None,github=None):
     def list_table(table,limit=100,repo=None):
         with db.session() as s:
             stmt=select(table).where(table.repository.in_(settings.authorized_repos)).order_by(desc(table.created_at)).limit(limit)
-            if repo:stmt=stmt.where(table.repository==repo)
+            if repo:stmt=stmt.where(table.repository==repo.lower())
             return [record(r) for r in s.scalars(stmt).all()]
     auth=[Depends(authorize)]
     @app.get('/health')
-    def health():return {'status':'ok','mode':settings.mode}
+    def health():
+        # Liveness stays 200 so a transient database outage does not cause a
+        # restart loop; the database field reports readiness honestly.
+        try:
+            with db.session() as s:s.execute(text('SELECT 1'))
+            database='ok'
+        except Exception:database='unavailable'
+        return {'status':'ok','mode':settings.mode,'database':database}
     @app.get('/api/public/demo')
     def public_demo():
         return {'controlled_demo':settings.controlled_demo,'execution_requires_operator_token':True,'cases':[{'id':k,'title':v['title'],'category':v['category']} for k,v in CASES.items()] if settings.controlled_demo else [],'note':'Public preview only. No production data, no fabricated metrics. Running a case requires the operator token.'}
@@ -72,11 +108,22 @@ def make_app(settings=None,db=None,engine=None,github=None):
         return {'mode':settings.mode,'advisory_only':True,'controlled_demo':settings.controlled_demo,'providers':{'hindsight':{'configured':bool(settings.hindsight_key),'active':False,'verification':'not tested in this status check'},'groq':{'configured':bool(settings.groq_key),'active':False,'model':settings.groq_model,'verification':'not tested in this status check'},'github_app':{'configured':bool(settings.github_app_id and settings.github_client_id and settings.github_private_key),'active':False,'verification':'not tested in this status check'},'vercel':{'configured':bool(settings.vercel_token),'active':False,'verification':'not tested in this status check'},'render':{'configured':bool(settings.render_token),'active':False,'verification':'not tested in this status check'},'github':{'configured':bool(settings.github_token and settings.webhook_secret),'active':False,'verification':'not tested in this status check'},'database':{'type':'sqlite' if settings.database_url.startswith('sqlite') else 'postgresql','active':True}},'repos':list(settings.authorized_repos),'dataset_available':path.exists() or Path(str(path)+'.gz').exists()}
     @app.get('/api/dashboard',dependencies=auth)
     def dashboard():
+        # Aggregate in SQL; only the risk-level JSON is read row-wise (its
+        # extraction syntax differs between SQLite and PostgreSQL). Loading
+        # every analysis/memory/run/event row made this endpoint grow without
+        # bound as history accumulated.
+        repos=settings.authorized_repos
         with db.session() as s:
-            analyses=s.scalars(select(Analysis).where(Analysis.repository.in_(settings.authorized_repos))).all();mem=s.scalars(select(Experience).where(Experience.repository.in_(settings.authorized_repos))).all();runs=s.scalars(select(Run).where(Run.repository.in_(settings.authorized_repos))).all()
-            events=s.scalars(select(Event).where(Event.repository.in_(settings.authorized_repos))).all()
-        counts={k:sum(a.result['risk']['level']==k for a in analyses) for k in ['critical','high','medium','low','unknown']}
-        return {'counts':{'repositories':len(settings.authorized_repos),'analyses':len(analyses),'high_risk':counts['high']+counts['critical'],'memories':len(mem),'verified_experiences':sum(e.source in ('controlled_test','developer_confirmed') for e in mem),'synced_memories':sum(e.sync_status=='synced' for e in mem),'runs':len(runs),'passed':sum(r.status=='success' for r in runs),'failed':sum(r.status=='failure' for r in runs),'webhooks':len(events)},'risk_distribution':counts,'recent_analyses':list_table(Analysis,8),'recent_runs':list_table(Run,8),'recent_events':list_table(Event,8),'readiness':({'score':round(100*(0.6*(1-counts['high']-counts['critical'])/max(1,len(analyses))+0.4*(sum(r.status=='success' for r in runs)/max(1,len(runs))))),'basis':'60% analyses not high/critical + 40% successful recorded runs','analyses':len(analyses),'runs':len(runs)} if analyses and runs else {'score':None,'basis':'Insufficient recorded analyses and runs','analyses':len(analyses),'runs':len(runs)})}
+            def count(table,*filters):
+                return s.scalar(select(func.count()).select_from(table).where(table.repository.in_(repos),*filters)) or 0
+            levels=[(r or {}).get('risk',{}).get('level') for r in s.scalars(select(Analysis.result).where(Analysis.repository.in_(repos))).all()]
+            n_analyses=len(levels);n_mem=count(Experience);n_runs=count(Run)
+            verified=count(Experience,Experience.source.in_(('controlled_test','developer_confirmed')))
+            synced=count(Experience,Experience.sync_status=='synced')
+            passed=count(Run,Run.status=='success');failed=count(Run,Run.status=='failure')
+            n_events=count(Event)
+        counts={k:levels.count(k) for k in ['critical','high','medium','low','unknown']}
+        return {'counts':{'repositories':len(repos),'analyses':n_analyses,'high_risk':counts['high']+counts['critical'],'memories':n_mem,'verified_experiences':verified,'synced_memories':synced,'runs':n_runs,'passed':passed,'failed':failed,'webhooks':n_events},'risk_distribution':counts,'recent_analyses':list_table(Analysis,8),'recent_runs':list_table(Run,8),'recent_events':list_table(Event,8),'readiness':({'score':round(100*(0.6*(1-(counts['high']+counts['critical'])/max(1,n_analyses))+0.4*(passed/max(1,n_runs)))),'basis':'60% analyses not high/critical + 40% successful recorded runs','analyses':n_analyses,'runs':n_runs} if n_analyses and n_runs else {'score':None,'basis':'Insufficient recorded analyses and runs','analyses':n_analyses,'runs':n_runs})}
     @app.get('/api/repositories',dependencies=auth)
     def repositories():
         with db.session() as s:

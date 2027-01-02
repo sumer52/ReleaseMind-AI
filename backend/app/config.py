@@ -60,6 +60,8 @@ class Settings:
             if any((self.github_token,self.webhook_secret,self.outcome_webhook_secret)):
                 if not self.github_token or not self.repos or len(self.webhook_secret)<24:raise ValueError('GitHub automation requires its token, allowlist and a webhook secret >= 24 characters')
             if self.outcome_webhook_secret and (len(self.outcome_webhook_secret)<24 or self.outcome_webhook_secret==self.webhook_secret):raise ValueError('Optional outcome webhook secret must be distinct and >= 24 characters')
+            if self.github_app_webhook_secret and (len(self.github_app_webhook_secret)<24 or self.github_app_webhook_secret in (self.webhook_secret,self.outcome_webhook_secret,self.access_token,self.session_secret)):raise ValueError('GITHUB_APP_WEBHOOK_SECRET must be a new distinct secret >= 24 characters; never reuse GITHUB_WEBHOOK_SECRET')
+            if not self.frontend_url.startswith('https://') or not self.backend_url.startswith('https://'):raise ValueError('FRONTEND_URL and BACKEND_URL must use HTTPS in live mode')
             if '*' in self.cors: raise ValueError('Set explicit CORS origins')
 
     @property

@@ -7,7 +7,7 @@ import httpx
 from fastapi import Depends,HTTPException,Request,Header
 from fastapi.responses import RedirectResponse,JSONResponse
 from pydantic import Field
-from sqlalchemy import select,desc
+from sqlalchemy import select,desc,func
 from .schemas import Strict,Change
 from .models import User,Installation,UserInstallation,AuthSession,ConnectedRepo,Deployment,AuditLog,Run,Analysis,Event,record
 from .github_app import GitHubApp,sign_state,verify_state,session_token,read_session
@@ -28,6 +28,20 @@ class ApproveRequest(Strict):
 
 def register(app,settings,db,authorize):
     gh=GitHubApp(settings)
+    async def read_body(req):
+        # Stream with a hard cap; req.body() would buffer an unbounded
+        # payload in memory before any size check could run.
+        chunks=[];size=0
+        async for chunk in req.stream():
+            size+=len(chunk)
+            if size>600_000:raise HTTPException(413,'Webhook too large')
+            chunks.append(chunk)
+        return b''.join(chunks)
+    def parse_payload(body):
+        try:payload=json.loads(body)
+        except Exception:raise HTTPException(400,'Invalid event payload')
+        if not isinstance(payload,dict):raise HTTPException(400,'Invalid event payload')
+        return payload
     def audit(actor,action,detail=None):
         with db.session() as s:s.add(AuditLog(id=str(uuid.uuid4()),actor=actor,action=action,detail=sanitize(detail or {})));s.commit()
     def _token_hash(tok):return hashlib.sha256(tok.encode()).hexdigest()
@@ -198,8 +212,9 @@ def register(app,settings,db,authorize):
     @app.post('/api/deployments/sync',dependencies=auth)
     def deployments_sync(http:Request,repository:str=''):
         """Pull recorded deployments from authorized provider APIs only."""
+        repository=(repository or '').lower()
         if repository:scope_repos(http,repository)
-        added={'github_actions':0,'vercel':0,'render':0};errors={}
+        added={'github_actions':0,'vercel':0,'render':0,'skipped':0};errors={}
         def save(**kw):
             with db.session() as s:
                 if s.get(Deployment,kw['id']):return 0
@@ -210,22 +225,33 @@ def register(app,settings,db,authorize):
                     params={'limit':30}
                     if settings.vercel_team_id:params['teamId']=settings.vercel_team_id
                     data=safe_request(c,'GET','/v6/deployments',params=params)
-                for d in data.get('deployments',[]):
-                    meta=d.get('meta') or {}
-                    added['vercel']+=save(id='vercel:'+str(d.get('uid')),repository=(meta.get('githubRepo') or repository or 'unknown').lower(),
+                for d in data.get('deployments',[]) if isinstance(data,dict) else []:
+                    if not isinstance(d,dict) or not d.get('uid'):added['skipped']+=1;continue
+                    meta=d.get('meta') if isinstance(d.get('meta'),dict) else {}
+                    repo=str(meta.get('githubRepo') or repository).lower()
+                    if meta.get('githubOrg') and repo and '/' not in repo:repo=str(meta['githubOrg']).lower()+'/'+repo
+                    if repo not in settings.authorized_repos:added['skipped']+=1;continue
+                    state=str(d.get('state') or d.get('readyState') or 'unknown').lower()
+                    status={'ready':'success','error':'failure','canceled':'canceled','building':'queued','queued':'queued','initializing':'queued'}.get(state,state)
+                    added['vercel']+=save(id='vercel:'+str(d['uid']),repository=repo,
                         provider='vercel',environment=str(d.get('target') or 'preview'),commit_sha=str(meta.get('githubCommitSha') or ''),
-                        branch=str(meta.get('githubCommitRef') or ''),status=str(d.get('state') or d.get('readyState') or 'unknown').lower(),
-                        url='https://'+str(d.get('url') or ''),details={'name':d.get('name')})
+                        branch=str(meta.get('githubCommitRef') or ''),status=status,
+                        url=('https://'+str(d['url'])) if d.get('url') else '',details={'name':d.get('name')})
             except IntegrationError as e:errors['vercel']=str(e)
         if settings.render_token:
             try:
                 with httpx.Client(base_url='https://api.render.com/v1',headers={'Authorization':'Bearer '+settings.render_token,'Accept':'application/json'},timeout=20) as c:
                     services=safe_request(c,'GET','/services',params={'limit':20})
                 for item in services if isinstance(services,list) else []:
-                    svc=item.get('service') or item
-                    added['render']+=save(id='render:'+str(svc.get('id')),repository=repository or 'unknown',provider='render',
-                        environment='',commit_sha='',branch=str((svc.get('repo') or '')),status=str(svc.get('suspended') or 'live'),
-                        url=str((svc.get('serviceDetails') or {}).get('url') or ''),details={'name':svc.get('name'),'note':'Service record; deploy history needs per-service deploys call'})
+                    svc=(item.get('service') or item) if isinstance(item,dict) else {}
+                    # A Render service record does not identify its GitHub repo
+                    # in owner/name form; only record it against an explicitly
+                    # requested allowlisted repository, never 'unknown'.
+                    if not svc.get('id') or repository not in settings.authorized_repos:
+                        added['skipped']+=1;continue
+                    added['render']+=save(id='render:'+str(svc['id']),repository=repository,provider='render',
+                        environment='',commit_sha='',branch='',status='suspended' if svc.get('suspended')=='suspended' else 'live',
+                        url=str((svc.get('serviceDetails') or {}).get('url') or ''),details={'name':svc.get('name'),'repo':svc.get('repo'),'note':'Service record; deploy history needs per-service deploys call'})
             except IntegrationError as e:errors['render']=str(e)
         if not settings.vercel_token and not settings.render_token:
             errors['providers']='VERCEL_TOKEN / RENDER_API_KEY not configured; GitHub Actions runs arrive via webhooks.'
@@ -235,11 +261,11 @@ def register(app,settings,db,authorize):
     def get_metrics(http:Request,repository:str=''):
         allowed=scope_repos(http,repository);deps=scoped_deployments(http,repository)
         with db.session() as s:
-            runs=s.scalars(select(Run).where(Run.repository.in_(allowed))).all()
-            analyses=s.scalars(select(Analysis).where(Analysis.repository.in_(allowed))).all()
-        m=metrics([{**d,'duration_seconds':(d.get('details') or {}).get('duration_seconds')} for d in deps],[record(r) for r in runs])
-        m['risk_distribution']={k:sum(a.result.get('risk',{}).get('level')==k for a in analyses) for k in ['critical','high','medium','low','unknown']}
-        m['readiness']=readiness({'build':None,'tests':None,'critical_issues_clear':m['risk_distribution']['critical']==0 if analyses else None,
+            n_runs=s.scalar(select(func.count()).select_from(Run).where(Run.repository.in_(allowed))) or 0
+            levels=[(r or {}).get('risk',{}).get('level') for r in s.scalars(select(Analysis.result).where(Analysis.repository.in_(allowed))).all()]
+        m=metrics([{**d,'duration_seconds':(d.get('details') or {}).get('duration_seconds')} for d in deps],[{}]*n_runs)
+        m['risk_distribution']={k:levels.count(k) for k in ['critical','high','medium','low','unknown']}
+        m['readiness']=readiness({'build':None,'tests':None,'critical_issues_clear':m['risk_distribution']['critical']==0 if levels else None,
                                    'deployment_history_ok':(m['success_rate']>=80) if m['success_rate'] is not None else None})
         m['rollback']=rollback_recommendation(deps)
         return m
@@ -259,15 +285,13 @@ def register(app,settings,db,authorize):
         """GitHub App webhook. Uses ONLY GITHUB_APP_WEBHOOK_SECRET — the legacy
         GITHUB_WEBHOOK_SECRET / PAT webhook in main.py is untouched, and no
         personal access token is required here."""
-        body=await req.body()
-        if len(body)>600_000:raise HTTPException(413,'Webhook too large')
+        body=await read_body(req)
         if not settings.github_app_webhook_secret or not verify_signature(settings.github_app_webhook_secret,body,x_hub_signature_256):
             raise HTTPException(403,'Invalid webhook signature')
         if x_github_event=='ping':return {'accepted':True,'ping':True}
         if not x_github_delivery or len(x_github_delivery)>100:raise HTTPException(400,'Invalid delivery ID')
-        try:payload=json.loads(body)
-        except Exception:raise HTTPException(400,'Invalid event payload')
-        inst=payload.get('installation') or {};iid=str(inst.get('id',''))
+        payload=parse_payload(body)
+        inst=payload.get('installation');inst=inst if isinstance(inst,dict) else {};iid=str(inst.get('id',''))
         action=str(payload.get('action',''))
         with db.session() as s:
             eid='app-'+x_github_delivery
@@ -278,32 +302,46 @@ def register(app,settings,db,authorize):
                 for r in s.scalars(select(ConnectedRepo).where(ConnectedRepo.installation_id==iid)).all():s.delete(r)
                 for r in s.scalars(select(UserInstallation).where(UserInstallation.installation_id==iid)).all():s.delete(r)
             if iid and x_github_event=='installation_repositories':
-                for repo in payload.get('repositories_removed') or []:
+                removed=payload.get('repositories_removed')
+                for repo in removed if isinstance(removed,list) else []:
+                    if not isinstance(repo,dict):continue
                     name=str(repo.get('full_name','')).lower()
                     for r in s.scalars(select(ConnectedRepo).where(ConnectedRepo.installation_id==iid,ConnectedRepo.full_name==name)).all():s.delete(r)
             s.commit()
         return {'accepted':True}
     @app.post('/api/webhooks/vercel',status_code=202)
     async def vercel_hook(req:Request,x_vercel_signature:str=Header(default='')):
-        body=await req.body()
+        body=await read_body(req)
         if not settings.vercel_webhook_secret or not verify_signature(settings.vercel_webhook_secret,body,x_vercel_signature):
             raise HTTPException(403,'Invalid webhook signature')
-        p=json.loads(body);d=p.get('payload') or {}
+        p=parse_payload(body);d=p.get('payload') if isinstance(p.get('payload'),dict) else {}
+        dep=d.get('deployment') if isinstance(d.get('deployment'),dict) else {}
+        meta=dep.get('meta') if isinstance(dep.get('meta'),dict) else {}
+        repo=str(meta.get('githubRepo') or '').lower()
+        if meta.get('githubOrg') and repo and '/' not in repo:repo=str(meta['githubOrg']).lower()+'/'+repo
+        # Only allowlisted repositories are recorded; anything else would be
+        # invisible to every scoped view and pollute deployment history.
+        if repo not in settings.authorized_repos:return {'accepted':True,'ignored':True,'reason':'Repository not allowlisted or not identified in payload'}
+        status={'deployment.ready':'success','deployment.error':'failure','deployment.canceled':'canceled','deployment.created':'queued'}.get(str(p.get('type','')),'unknown')
         with db.session() as s:
-            did='vercel:'+str(d.get('deployment',{}).get('id') or uuid.uuid4())
-            if not s.get(Deployment,did):
-                s.add(Deployment(id=did,repository=str((d.get('project') or {}).get('name','unknown')).lower(),provider='vercel',
-                    environment=str(d.get('target') or ''),status=str(p.get('type','unknown')),details=sanitize({'type':p.get('type')})));s.commit()
+            did='vercel:'+str(dep.get('id') or uuid.uuid4())
+            row=s.get(Deployment,did)
+            if not row:
+                s.add(Deployment(id=did,repository=repo,provider='vercel',
+                    environment=str(d.get('target') or ''),commit_sha=str(meta.get('githubCommitSha') or ''),
+                    branch=str(meta.get('githubCommitRef') or ''),status=status,
+                    url=('https://'+str(dep['url'])) if dep.get('url') else '',details=sanitize({'type':p.get('type')})))
+            else:row.status=status
+            s.commit()
         return {'accepted':True}
     @app.post('/api/webhooks/render',status_code=202)
     async def render_hook(req:Request,x_render_signature:str=Header(default='')):
-        body=await req.body()
+        body=await read_body(req)
         if not settings.render_webhook_secret or not verify_signature(settings.render_webhook_secret,body,x_render_signature):
             raise HTTPException(403,'Invalid webhook signature')
-        p=json.loads(body)
-        with db.session() as s:
-            did='render:'+str(p.get('id') or uuid.uuid4())
-            if not s.get(Deployment,did):
-                s.add(Deployment(id=did,repository='unknown',provider='render',status=str(p.get('type','unknown')),details=sanitize({'type':p.get('type')})));s.commit()
-        return {'accepted':True}
+        p=parse_payload(body)
+        # Render payloads do not identify a GitHub repository, so there is no
+        # honest scoped record to store yet; acknowledge without inventing
+        # an 'unknown' deployment row. Mapping needs a service->repo config.
+        return {'accepted':True,'ignored':True,'reason':'Render payload has no repository mapping configured'}
     return {'audit':audit,'repo_visible':repo_visible,'current_user':current_user}
