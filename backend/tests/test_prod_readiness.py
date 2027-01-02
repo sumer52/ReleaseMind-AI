@@ -188,3 +188,18 @@ def test_app_webhook_secret_must_be_new_and_distinct():
     with pytest.raises(ValueError):
         live_settings(github_app_webhook_secret='short').validate()
     live_settings(github_app_webhook_secret='n' * 40).validate()  # distinct: ok
+
+
+def test_anonymous_401s_do_not_block_api_but_token_guessing_is_capped():
+    c, _ = make_client()
+    # Signed-out checks return 401 without any Authorization header; they
+    # must never fill the auth-failure budget.
+    for _ in range(65):
+        assert c.get('/api/github/repositories').status_code == 401
+    assert c.get('/api/status', headers={'Authorization': 'Bearer ' + OPERATOR}).status_code == 200
+    # Presenting wrong operator tokens is capped at 60/min.
+    codes = [c.get('/api/status', headers={'Authorization': 'Bearer wrong'}).status_code
+             for _ in range(65)]
+    assert codes[:60] == [401] * 60 and codes[60:] == [429] * 5
+    # The real operator token still works after the cap trips.
+    assert c.get('/api/status', headers={'Authorization': 'Bearer ' + OPERATOR}).status_code == 200

@@ -27,7 +27,7 @@ def main():
             for route in routes:
                 page.goto(BASE+'/#'+route)
                 if route not in ('landing','login'):
-                    page.locator('main .pagehead h1').wait_for()
+                    page.locator('main .pagehead h1, main .dash-head h1').wait_for()
                 else:
                     page.locator('h1').wait_for()
                 page.wait_for_timeout(100)
@@ -55,6 +55,7 @@ def main():
             for route in ['landing','overview','advisor','analyze','settings']:
                 page.goto(BASE+'/#'+route)
                 page.locator('h1').wait_for()
+                page.wait_for_timeout(900)  # let reveal animations settle before axe contrast checks
                 page.add_script_tag(path=str(AXE))
                 results=page.evaluate('async () => (await axe.run()).violations.map(({id,impact,nodes})=>({id,impact,count:nodes.length,targets:nodes.slice(0,3).map(n=>n.target)}))')
                 audits.append({'width':width,'route':route,'violations':results})

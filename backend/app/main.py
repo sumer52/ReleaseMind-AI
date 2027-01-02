@@ -64,14 +64,18 @@ def make_app(settings=None,db=None,engine=None,github=None):
         if expensive and authenticated and len(q)>=20:
             return JSONResponse(status_code=429,content={'detail':'Too many requests. Wait a minute and retry.'},headers={'Retry-After':'60'})
         if expensive and authenticated:q.append(now)
-        # Auth-failure budget per client; a valid operator token is never
-        # blocked by other clients' failures behind the shared proxy address.
+        # Operator-token guessing budget per client: only requests that
+        # actually present a (wrong) Authorization header count or are
+        # blocked. Anonymous 401s (e.g. signed-out GitHub-session checks)
+        # must not fill the budget and lock out session users behind the
+        # shared proxy address; a valid operator token is never blocked.
+        guessing=bool(req.headers.get('authorization')) and not operator
         fq=failures[client]
         while fq and fq[0]<now-60:fq.popleft()
-        if len(fq)>=60 and not operator and req.url.path.startswith('/api/'):
+        if len(fq)>=60 and guessing and req.url.path.startswith('/api/'):
             return JSONResponse(status_code=429,content={'detail':'Too many failed sign-in attempts. Wait a minute and retry.'},headers={'Retry-After':'60'})
         res=await call_next(req)
-        if res.status_code==401 and not operator:fq.append(now)
+        if res.status_code==401 and guessing:fq.append(now)
         res.headers.update({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), geolocation=(), payment=()','Cache-Control':'no-store','Strict-Transport-Security':'max-age=31536000; includeSubDomains','Cross-Origin-Opener-Policy':'same-origin'})
         if req.url.path.startswith(('/api/','/health')):
             res.headers['Content-Security-Policy']="default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
