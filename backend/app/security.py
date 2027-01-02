@@ -20,9 +20,13 @@ def sanitize(v:Any)->Any:
     return v
 
 def verify_signature(secret:str,body:bytes,header:str)->bool:
-    if not secret or not header.startswith('sha256='):return False
-    correct='sha256='+hmac.new(secret.encode(),body,hashlib.sha256).hexdigest()
-    return hmac.compare_digest(correct,header)
+    # GitHub sends 'sha256=<hex>'; Vercel/Render send the bare hex digest.
+    # Accept both spellings of the same HMAC; anything else is rejected.
+    if not secret or not header:return False
+    supplied=header.removeprefix('sha256=')
+    if not re.fullmatch(r'[0-9a-fA-F]{64}',supplied):return False
+    correct=hmac.new(secret.encode(),body,hashlib.sha256).hexdigest()
+    return hmac.compare_digest(correct,supplied.lower())
 
 def sensitive_path(path:str)->bool:
     p=path.lower().split('/')[-1]

@@ -1,7 +1,11 @@
 # ShipGuard GitHub App setup (owner, one time)
 1. GitHub → Settings → Developer settings → GitHub Apps → New GitHub App.
    Name: ShipGuard AI (slug becomes GITHUB_APP_SLUG). Homepage: https://shipguard-ai-sumer.vercel.app
-2. Callback URL: https://releasemind-ai-api.onrender.com/api/auth/github/callback
+2. Callback URL: https://shipguard-ai-sumer.vercel.app/api/auth/github/callback
+   This must be the FRONTEND host, not the Render backend host: sign-in starts
+   on the frontend, which proxies /api to the backend, and the OAuth nonce and
+   session cookies belong to the frontend host. A backend-host callback would
+   drop those cookies and sign-in would always fail the state check.
    Enable "Request user authorization (OAuth) during installation".
 3. Webhook URL: https://releasemind-ai-api.onrender.com/api/github/app-webhook
    Webhook secret: generate a NEW 32+ char value → GITHUB_APP_WEBHOOK_SECRET.

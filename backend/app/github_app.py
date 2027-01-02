@@ -1,6 +1,7 @@
 """GitHub App + OAuth. Tokens stay server-side; installation tokens are
 short-lived and minted per use, never stored or sent to the frontend."""
 import base64,hashlib,hmac,json,time
+from urllib.parse import urlencode
 import httpx
 from .integrations import IntegrationError,safe_request
 
@@ -36,9 +37,18 @@ class GitHubApp:
         self.s=settings;self.transport=transport
     @property
     def configured(self):return self.s.github_app_configured
+    @property
+    def callback_url(self):
+        # The browser starts sign-in on the frontend origin, which proxies
+        # /api to the backend (Vercel rewrite / Vite proxy). The OAuth nonce
+        # and session cookies are therefore set for the frontend host, so the
+        # callback must also return to the frontend host; returning to the
+        # backend host directly would drop both cookies and always fail the
+        # browser-bound state check. Register this URL in the GitHub App.
+        return self.s.frontend_url+'/api/auth/github/callback'
     def oauth_url(self,state):
-        return ('https://github.com/login/oauth/authorize?client_id='+self.s.github_client_id+
-                '&redirect_uri='+self.s.backend_url+'/api/auth/github/callback&state='+state)
+        return 'https://github.com/login/oauth/authorize?'+urlencode(
+            {'client_id':self.s.github_client_id,'redirect_uri':self.callback_url,'state':state})
     def install_url(self):
         return f'https://github.com/apps/{self.s.github_app_slug}/installations/new' if self.s.github_app_slug else ''
     def _client(self,token=None):
@@ -48,7 +58,7 @@ class GitHubApp:
     def exchange_code(self,code):
         with httpx.Client(timeout=20,transport=self.transport) as c:
             data=safe_request(c,'POST','https://github.com/login/oauth/access_token',
-                json={'client_id':self.s.github_client_id,'client_secret':self.s.github_client_secret,'code':code},
+                json={'client_id':self.s.github_client_id,'client_secret':self.s.github_client_secret,'code':code,'redirect_uri':self.callback_url},
                 headers={'Accept':'application/json'})
         if not data.get('access_token'):raise IntegrationError('GitHub OAuth exchange failed')
         return data['access_token']

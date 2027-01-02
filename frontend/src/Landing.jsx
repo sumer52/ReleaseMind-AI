@@ -5,7 +5,7 @@ function Card({children,className=''}){return <section className={'panel '+class
 function Button({children,onClick,disabled,secondary=false,type='button'}){return <button type={type} disabled={disabled} onClick={onClick} className={'btn '+(secondary?'secondary':'primary')}>{children}</button>}
 export function Pipeline({status,compact=false}){
  const steps=[['GitHub change','Commit / PR',GitCommitHorizontal],['Risk analysis','Inspect changes',ScanLine],['Memory recall',!status?'Mode not verified':status.mode==='live'?'Hindsight configured':'Local demo',BrainCircuit],['Reasoning',!status?'Mode not verified':status.mode==='live'?'Groq configured':'Local rules',Activity],['Verify outcome','CI + human approval',CheckCircle2],['Retain','Verified experience',Database]];
- return <div className={'stitch-pipeline'+(compact?' compact':'')}>{steps.map(([title,desc,I],i)=><React.Fragment key={title}>{i>0&&<span className="pipe-connector" aria-hidden="true"><ChevronRight size={15}/></span>}<div className="pipe-node"><I size={23}/><b>{title}</b><small>{desc}</small></div></React.Fragment>)}</div>
+ return <div className={'stitch-pipeline'+(compact?' compact':'')} tabIndex={0} role="region" aria-label="Release pipeline steps">{steps.map(([title,desc,I],i)=><React.Fragment key={title}>{i>0&&<span className="pipe-connector" aria-hidden="true"><ChevronRight size={15}/></span>}<div className="pipe-node"><I size={23}/><b>{title}</b><small>{desc}</small></div></React.Fragment>)}</div>
 }
 function DashboardPreview(){
  return <div className="hero-preview" role="img" aria-label="Preview of the ShipGuard dashboard with empty states: no data is shown until a repository is connected">
